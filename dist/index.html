@@ -66,7 +66,7 @@ function dailyCard(a){
 }
 function chatCard(a){
  const order=dailyOrder(activeDay);
- return 'The Daily Error · '+dateText(activeDay)+'\n'+avg(a)+'%  ·  '+streak()+'-day streak\n\n'+a.map((v,i)=>tiles(v,order[i])+'  '+v.toFixed(1)+'%').join('\n')+'\n\nHuman Error · We keep score.'
+ return 'The Daily Error · '+dateText(activeDay)+'\n'+avg(a)+'%  ·  '+streak()+'-day streak\n\n'+a.map((v,i)=>tiles(v,order[i])+'  '+v.toFixed(1)+'%').join('\n')+'\n\nHuman Error · We simply keep score.'
 }
 
 function streak(){let n=0,d=day();if(db.days[d]?.length!==5)d--;while(db.days[d]?.length===5){n++;d--}return n}
@@ -79,29 +79,24 @@ function dailyOrder(d){
  return db.orders?.[d]||[...Array.from({length:count},(_,i)=>i),...lineup.filter(id=>id>=count)]
 }
 function gameId(){return session==='daily'?dailyOrder(activeDay)[index]:session==='party'?lineup[index]:index}
-let roundsPlayed=0;
-function used(mode){return db.passes?.[mode]===day()}
-function spend(mode){load();db.passes??={};db.passes[mode]=day();save()}
-function badge(mode){
- return used(mode)?'<small><svg aria-hidden="true" viewBox="0 0 16 16" style="width:14px;vertical-align:-2px"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 7V5a4 4 0 0 1 8 0v2"/><rect x="2" y="7" width="12" height="9" rx="2"/></svg> Back at midnight</small>':'<small>'+(mode==='free'?'1 free game today':'1 free match today')+'</small>'
-}
+function badge(mode){return '<small>'+(mode==='free'?'Unlimited games':'2–8 players')+'</small>'}
 function home(){
  load();let d=day(),a=db.days[d]||[];
  show('home','',`<header><svg viewBox="-5 -78 374 180" aria-label="Human Error"><use href="#logo"/></svg><p>Games for<br>fallible people.</p></header>
- <p class=intro>Being human comes with a margin of error. <strong style="white-space:nowrap"><em>We keep score.</em></strong></p>
+ <p class=intro>Being human comes with a margin of error. <strong style="white-space:nowrap"><em>We simply keep score.</em></strong></p>
  <div class=box><div class=line><span>${dateText(d)}</span><span>${a.length}/5 complete</span></div><h1>The Daily Error</h1>
  <div class=art>${dailyOrder(d).map(id=>art[id]).join('')}</div><button class=btn id=daily>${a.length===5?'Score · '+avg(a)+'%':a.length?'Continue · '+titles[dailyOrder(d)[a.length]]:'Go'}</button></div>
  <div class=choices><button class=mini style="--c:#aac6ff" id=free><div><b>Free Play</b>${badge('free')}</div></button><button class=mini style="--c:#ff7964" id=party><div><b>Pass &amp; Play</b>${badge('party')}</div></button></div>
  <div class="line end"><span>${streak()}-day streak</span><button id=stats>My stats ↗</button></div>
  ${saved?'':'<p class=notice>Storage unavailable. Progress lasts until you close this page.</p>'}
- <details><summary>How to play</summary><p>Everyone gets the same five daily challenges for their local date. Your average accuracy is your score. Completed rounds save automatically on this browser. Finish all five before local midnight to add a day to your streak. Miss a day and your next finish starts a new streak. Your best streak stays on record.</p><p>Pick one extra game in Free Play and play one full Pass &amp; Play match with 2–8 people each day. Both reset at midnight. Neither changes your daily score.</p></details>`);
- for(const m of ['free','party'])$(m).disabled=used(m);
+ <details><summary>How to play</summary><p>Everyone gets the same five daily challenges for their local date. Your average accuracy is your score. Completed rounds save automatically on this browser. Finish all five before local midnight to add a day to your streak. Miss a day and your next finish starts a new streak. Your best streak stays on record.</p><p>Free Play and Pass &amp; Play are free and unlimited during the beta. Play solo or take turns with 2–8 people on one device. Neither changes your daily score.</p></details>`);
+
  $('daily').onclick=launchDaily;$('free').onclick=free;$('party').onclick=()=>setup(2);$('stats').onclick=stats
 }
 function free(){
- load();if(used('free'))return home();
- show('free','1 game left today','<h1>Free Play</h1><p>Pick one game. All its rounds are included.</p><div class=list>'+lineup.map((i,pos)=>`<button class=mini style="--c:${colours[i]}">${art[i]}<div><b>${titles[i]}</b><small>0${pos+1} / ${skills[i]}</small></div></button>`).join('')+'</div>');
- page.querySelectorAll('.mini').forEach((b,i)=>b.onclick=()=>{load();if(used('free'))return home();session='free';roundsPlayed=0;index=lineup[i];play()})
+ 
+ show('free','Unlimited games','<h1>Free Play</h1><p>Pick a game and play as often as you like.</p><div class=list>'+lineup.map((i,pos)=>`<button class=mini style="--c:${colours[i]}">${art[i]}<div><b>${titles[i]}</b><small>0${pos+1} / ${skills[i]}</small></div></button>`).join('')+'</div>');
+ page.querySelectorAll('.mini').forEach((b,i)=>b.onclick=()=>{session='free';index=lineup[i];play()})
 }
 async function launchDaily(){
  const btn=$('daily');
@@ -124,7 +119,7 @@ function setup(n,values=[]){
  const names=()=>[...page.querySelectorAll('input')].map(e=>e.value.trim());
  fields(values);$('num').onchange=()=>fields(names());$('begin').onclick=()=>{players=names().map((s,i)=>s||'Player '+(i+1));match()}
 }
-function match(){load();if(used('party'))return home();session='party';seed=Math.floor(Math.random()*1e9);teams=players.map(()=>[]);turn=index=0;handover()}
+function match(){session='party';seed=Math.floor(Math.random()*1e9);teams=players.map(()=>[]);turn=index=0;handover()}
 function handover(){
  show('pass','Game '+(index+1)+' / 5',`<div class=pass><small>Pass the phone to</small><h1>${esc(players[turn])}</h1>${art[gameId()]}<h2 style="font-size:34px">${titles[gameId()]}</h2><p>Everyone else, look away.</p><button class=btn id=ready>I’m ready</button></div>`,leave);
  $('ready').onclick=play
@@ -147,7 +142,7 @@ function report(w,value,button){
  recorded=true;
  if(session==='party'){
  teams[turn].push(score);turn++;if(turn===players.length){turn=0;index++}
- if(index===5){spend('party');results()}else handover();return
+ if(index===5){results()}else handover();return
  }
  load();
  if(session==='daily'){
@@ -159,23 +154,14 @@ function report(w,value,button){
  const next=w.document.getElementById(button);
  queueMicrotask(()=>{next.textContent=index===4?'See daily results →':'Next';next.onclick=()=>{if(index===4)results();else daily()}});
  }
- if(session==='free'&&++roundsPlayed===([0,4].includes(index)?1:3)){
- spend('free');$('back').textContent='← Home';$('back').onclick=home;
- const summaryNeeded=roundsPlayed===3;
- queueMicrotask(()=>{
- const btn=w.document.getElementById(button),original=btn.onclick;
- function end(){btn.textContent='Back home';btn.onclick=home}
- if(summaryNeeded)btn.onclick=()=>{original();end()};else end()
- })
- }
  const stat=db.stats[session==='daily'?db.orders[activeDay][index]:index]??={n:0,total:0,best:0};stat.n++;stat.total+=score;stat.best=Math.max(stat.best,score);save()
 }
 function results(){
  const multi=session==='party',a=db.days[activeDay]||[];
  const ranks=multi?teams.map((v,i)=>({name:players[i],score:avg(v)})).sort((a,b)=>b.score-a.score):[];
  const rows=multi?ranks.map((v,i)=>`<div class=row><span>${ranks.findIndex(x=>x.score===v.score)+1}. ${esc(v.name)}</span>${v.score}%</div>`).join(''):dailyOrder(activeDay).map((id,i)=>`<div class=row><span class=title>${titles[id]}</span><div class=meter style="--c:${colours[id]}" aria-hidden=true>${Array.from({length:5},(_,j)=>'<i class="'+(j<Math.round(a[i]/20)?'on':'')+'"></i>').join('')}</div><span class=num>${a[i].toFixed(1)}%</span></div>`).join('');
- show('results',multi?'Final standings':dateText(activeDay),`<h1>${multi?'Leaderboard':'The Daily Error'}</h1>${multi?'<div class=score><small>Top score</small><h2>'+ranks[0].score+'%</h2>'+(ranks[0].score===ranks[1].score?'A tie at the top.':esc(ranks[0].name)+' wins.')+'</div>':dailyCard(a)}${rows}${multi?'':week()}<button id=send class=btn>Share results</button><textarea id=copy hidden readonly></textarea>${multi||used('free')?'':'<button class=ghost id=again>Free Play</button>'}<button class=ghost id=returnHome>Back to home</button>`);
- if($('again'))$('again').onclick=free; $('returnHome').onclick=home;
+ show('results',multi?'Final standings':dateText(activeDay),`<h1>${multi?'Leaderboard':'The Daily Error'}</h1>${multi?'<div class=score><small>Top score</small><h2>'+ranks[0].score+'%</h2>'+(ranks[0].score===ranks[1].score?'A tie at the top.':esc(ranks[0].name)+' wins.')+'</div>':dailyCard(a)}${rows}${multi?'':week()}<button id=send class=btn>Share results</button><textarea id=copy hidden readonly></textarea>${multi?'<button class=ghost id=again>Rematch</button><button class=ghost id=change>Change players</button>':'<button class=ghost id=again>Free Play</button>'}<button class=ghost id=returnHome>Back to home</button>`);
+ $('again').onclick=multi?match:free;if(multi)$('change').onclick=()=>setup(players.length,players); $('returnHome').onclick=home;
  const text=multi?'Human Error · Pass & Play\n'+ranks.map((x,i)=>(['🥇','🥈','🥉'][ranks.findIndex(y=>y.score===x.score)]||((i+1)+'.'))+' '+x.name+' '+x.score+'%').join('\n'):chatCard(a);
  $('send').onclick=()=>copyScore(text,$('send'),$('copy'))
 }
