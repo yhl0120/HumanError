@@ -1,0 +1,7 @@
+CREATE TABLE daily_balance (
+  day INTEGER NOT NULL,
+  game INTEGER NOT NULL CHECK(game BETWEEN 0 AND 4),
+  bucket INTEGER NOT NULL CHECK(bucket BETWEEN -1 AND 1000),
+  tally INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY (day,game,bucket)
+);
