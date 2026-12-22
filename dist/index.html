@@ -85,9 +85,20 @@ const sound=(()=>{
  const key='he:sound',Context=window.AudioContext||window.webkitAudioContext;
  let on=true,ctx,bus,noise,stream,last=-1;
  try{on=localStorage.getItem(key)!=='off'}catch{}
+ // On iOS, route effects through media volume even with the ringer silenced.
+ const ios=/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ function mediaMode(active){
+  if(!ios)return;
+  try{
+   const session=navigator.audioSession;
+   const type=active?'playback':'auto';
+   if(session&&session.type!==type)session.type=type
+  }catch{} // Older browsers still use their default Web Audio routing.
+ }
  function unlock(){
   if(!Context||!on||document.hidden)return false;
   try{
+   mediaMode(true);
    if(!ctx){
     ctx=new Context();bus=ctx.createGain();bus.gain.value=.58;bus.connect(ctx.destination);
     noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
@@ -149,14 +160,15 @@ const sound=(()=>{
    btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3Z"/><path d="'+(on?'M16 9q3 3 0 6m3-9q6 6 0 12':'M16 9l6 6m0-6-6 6')+'"/></svg><span>'+(on?'Sound on':'Sound off')+'</span>'
   }
   draw();btn.onclick=()=>{
-   on=!on;stop();try{localStorage.setItem(key,on?'on':'off')}catch{}
+   on=!on;stop();if(!on)mediaMode(false);try{localStorage.setItem(key,on?'on':'off')}catch{}
    if(ctx)bus.gain.setTargetAtTime(on?.58:0,ctx.currentTime,.008);
    document.querySelectorAll('.soundBtn').forEach(mount);
    if(on)play('go')
   }
  }
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
- window.addEventListener('pagehide',stop);
+ function releaseAudio(){stop();mediaMode(false)}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAudio()});
+ window.addEventListener('pagehide',releaseAudio);
  return {mount,play}
 })();
 window.gameSound=sound.play;
