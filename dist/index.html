@@ -78,6 +78,80 @@
 #learnUsage{text-decoration:underline}
 #infoCopy label{display:flex;gap:10px;align-items:center;margin-bottom:18px;font-weight:bold}
 #usageToggle{width:21px;height:21px;accent-color:#285ada}
+.report{max-width:610px;margin:auto;--ink:#242424;--paper:#f5f2e9;--yellow:#ffcd27;--blue:#285ada;--sky:#abcaff;--mint:#a6dfb2;--lilac:#d5c2ff;--red:#ff7964;--rule:#24242440}
+.report header,.report .r-line,.report .r-btn,.report .r-links,.report .r-label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.report small,.report .r-label,.report time{font:bold 12px/1.3 'Courier New',monospace;text-transform:uppercase;letter-spacing:.045em}
+.report h1,.report h2,.report p{margin:0}.report h1,.report h2,.report .r-big,.report .r-figure{font:bold italic clamp(38px,9.2vw,56px)/1 Arial;letter-spacing:-.075em;-webkit-text-stroke:.024em}
+.report h2{font-size:clamp(26px,6vw,36px);letter-spacing:-.06em}.report h1{margin:7px 0 17px}.report header{margin-bottom:9px}
+.report header button,.report .r-text{font:bold 14px Arial;text-decoration:underline;text-underline-offset:3px}
+.report .r-box{border-radius:21px;border:2px solid var(--ink);box-shadow:0 4px var(--ink);padding:clamp(15px,4vw,24px);background:var(--yellow)}
+.report .r-hero{position:relative;overflow:hidden;container-type:inline-size}
+.report .r-hero .r-line{display:grid;grid-template-columns:2fr 1fr;gap:0;margin:5px 0 3px}
+.report .r-big{font-size:21cqw;letter-spacing:-.035em;white-space:nowrap}
+.report .r-badge{display:inline-flex;align-items:center;gap:5px;background:var(--ink);color:var(--paper);border-radius:30px;padding:6px 10px;transform:rotate(-3deg);font:bold 11px 'Courier New',monospace;text-transform:uppercase}
+.report .r-badge i{color:var(--yellow);font:17px/12px Arial}
+.report .mascot{position:relative;transform:rotate(3deg)}.report .mascot svg{display:block;width:100%}.report .r-spark{position:absolute;font-size:5cqw;line-height:1;top:0;right:-2%}.report .r-spark.left{top:59%;left:-5%}
+.report .r-hero strong{font-size:clamp(18px,5vw,26px);letter-spacing:-.045em}
+.report .r-compare{margin:12px 0 0;border-top:1.5px solid #24242480;padding-top:10px;display:flex;align-items:center;gap:7px;font-size:14px}
+.report .r-compare b{font-weight:900}.report .r-compare button{margin-left:auto}
+.report .rows{margin:22px 0 16px}
+.report .r-row{display:flex;align-items:center;border-bottom:1px solid var(--rule);gap:9px;min-height:51px;padding:8px 0}
+.report .r-row b{font-size:clamp(16px,4.4vw,21px);letter-spacing:-.035em}
+.report .r-row .r-num{width:59px;text-align:right;font-size:16px;font-weight:bold;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.report .blocks{display:flex;gap:3px;margin-left:auto}.report .blocks i{width:clamp(10px,3.3vw,16px);aspect-ratio:1;border-radius:4px;background:#24242415}.report .blocks i.on{background:var(--c);border:1.4px solid #24242485}
+.report .notes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.report .r-note{border-radius:15px;padding:13px;background:var(--mint);line-height:1.25}.report .r-note:last-child{background:#ffbaa9}
+.report .r-note small{font-size:11px;letter-spacing:0;display:block;margin-bottom:6px}.report .r-note b{font-size:18px;letter-spacing:-.045em}.report .r-note p{font-size:14px;margin-top:3px}
+.report .r-btn{background:var(--ink);color:#fffdf4;padding:0 20px;min-height:53px;border-radius:30px;font-size:18px;width:100%}.report .r-btn:after{content:'→';font-size:29px}
+.report .countdown{display:flex;justify-content:center;gap:10px;align-items:center;padding:19px 0}
+.report .countdown b{font-variant-numeric:tabular-nums;font-size:17px}
+.report .r-week,.report .cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:5px}
+.report .r-week button,.report .cal button,.report .cal span{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;width:min(100%,42px);margin:auto;border:1.5px solid transparent;font-size:14px}
+.report .cal button,.report .r-week button{background:var(--yellow);border-color:var(--ink)}
+.report .cal button:hover,.report .r-week button:hover{box-shadow:0 3px;transform:translateY(-2px)}
+.report .cal span,.report .r-week span{color:#68665e}.report .cal .r-today,.report .r-week .r-today{background:var(--ink);color:var(--yellow)}
+.report .r-week{margin:12px 0 24px}.report .r-week button,.report .r-week span{margin-top:5px}
+.report .r-links button{border:2px solid;border-radius:35px;flex:1;padding:13px 0}
+.report .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.report .duo .r-box{padding:15px 12px}.report .duo .r-box+div{background:var(--sky)}
+.report .r-figure{font-size:clamp(37px,10vw,54px);letter-spacing:-.035em;display:block;margin:10px 0 4px}
+.report .duo small{display:block;font-size:11px}.report .duo p{font-size:13px;line-height:1.25}
+.report .r-metrics{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px;margin:25px 0}
+.report .r-metrics div+div{border-left:1px solid var(--rule)}
+.report .r-metrics b{font-size:29px;letter-spacing:-.05em}.report .r-metrics small{display:block;letter-spacing:0;font-size:11px;max-width:70px;margin:3px auto}
+.report .r-section{border-top:2px solid;padding:18px 0 22px}.report .r-section p,.report .caption{font-size:14px;line-height:1.4;margin:6px 0}
+.report .chart{width:100%;margin:6px 0 0;display:block}.report .chart text{font:bold 11px 'Courier New',monospace}.report .chart .val{font:bold 12px Arial}
+.report .chart g[role=button]{cursor:pointer}.report .chart g[role=button]:hover circle{fill:var(--yellow);stroke-width:3px}
+.report .cal{margin:15px 0 10px;row-gap:7px}.report .cal small{letter-spacing:0;font-size:11px}.report .r-month{display:flex;gap:8px}.report .r-month button{font-size:21px;width:36px;height:36px;border-radius:50%;border:2px solid}.report .r-month button:disabled{cursor:default;opacity:.25}
+.report .r-gain{background:var(--lilac);display:flex;align-items:center;gap:18px;margin:16px 0 21px}
+.report .r-gain svg{width:22%;flex-shrink:0}.report .r-gain b{display:block;font-size:clamp(21px,5.4vw,29px);letter-spacing:-.055em;margin-top:4px}.report .r-gain p{margin:4px 0 0}
+.report .r-gameRow{display:grid;grid-template-columns:1fr 18% 18%;text-align:right;gap:6px;padding:11px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.report .r-gameRow>div:first-child{text-align:left}.report .r-gameRow span{display:block;font-size:12px;margin-top:3px}
+.report .r-gameRow i{display:inline-block;border-radius:4px;border:1px solid var(--ink);background:var(--c);width:12px;height:12px;margin-right:6px}
+@media(max-width:370px){.report .r-row{gap:5px}.report .r-row .r-num{width:50px;font-size:14px}.report .r-note{padding:10px}.report .r-note small{font-size:10px}.report .r-note b{font-size:16px}.report .duo .r-box{padding:12px 9px}.report .duo small,.report .r-metrics small{font-size:10px}.report .r-gameRow{font-size:13px}.report .r-compare{font-size:13px}.report .r-badge{font-size:10px}.report .r-label{font-size:11px}}
+@media(prefers-reduced-motion:no-preference){.report .mascot{animation:reportPop .65s ease-out}.report .r-badge{animation:stamp .52s ease-out}.report .chart path.trend{stroke-dasharray:1;animation:draw .8s ease-out}@keyframes reportPop{0%{transform:scale(.55) rotate(-20deg)}65%{transform:scale(1.1) rotate(9deg)}}@keyframes stamp{0%{opacity:0;transform:scale(1.5) rotate(9deg)}65%{transform:scale(.95) rotate(-5deg)}}@keyframes draw{from{stroke-dashoffset:1}}}
+.report .r-btn{padding:0 20px}.report .r-links{margin-top:12px}
+.report .r-big{font-size:clamp(46px,16vw,113px);font-size:21cqw}
+.report .r-big.tight{font-size:18cqw}
+.report .r-figure.tight{font-size:clamp(29px,8vw,48px)}
+.report .chart text{letter-spacing:0}
+.report .r-line{font:inherit;letter-spacing:normal;text-transform:none}
+.report .r-box .r-line{font:inherit}
+.report .r-week button{line-height:1}
+.report .r-label{font-size:clamp(10px,3vw,12px)}
+.report .r-row{justify-content:flex-start}
+.report h2{line-height:1.1}
+.report .r-compare{flex-wrap:wrap}
+.report .r-week small{letter-spacing:0}
+.report .notes{overflow-wrap:anywhere}
+.report .r-month button{padding:0}
+.report .r-text{font-size:13px}
+.report .r-gameRow b{white-space:nowrap}
+.report .r-btn:after{content:'→'}
+.report .r-box.r-gain{margin-bottom:3px}
+.report .r-gain svg{max-width:105px}
+.report .r-metrics small{letter-spacing:0}
+@media(max-width:370px){.report .blocks{gap:2px}.report .r-gameRow{gap:3px;grid-template-columns:1fr 19% 19%}.report .r-gameRow i{margin-right:4px}.report .r-label{letter-spacing:0}}
 </style>
 <svg width="0" height="0" style="position:absolute"><defs>
 <style>text{fill:#242424;font-family:Arial,sans-serif}.heavy{font-family:'Arial Black',Arial,sans-serif;font-weight:900}.tag{font:bold 15px 'Courier New',monospace;letter-spacing:1px}.cream{fill:#F5F2E9}</style>
@@ -214,23 +288,9 @@ function plan(d){
 }
 function completed(){return Object.keys(db.days).filter(k=>db.days[k].length===5).map(Number).sort((a,b)=>a-b)}
 function recordRun(){let last=-2,n=0,best=0;for(const d of completed()){n=d===last+1?n+1:1;best=Math.max(n,best);last=d}return best}
-function week(){
- const end=day();
- return '<div class=week>'+Array.from({length:7},(_,i)=>{
- const d=end-6+i,done=db.days[d]?.length===5;
- return '<div title="'+dateText(d)+'"><small>'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(d*86400000).getUTCDay()]+'</small><span class="'+(done?'filled':'')+(i===6?' now':'')+'">'+(done?'✓':new Date(d*86400000).getUTCDate())+'</span></div>'
- }).join('')+'</div>'
-}
-function dailyCard(a){
- const score=avg(a),prior=completed().filter(d=>d<activeDay).map(d=>+avg(db.days[d]));
- const best=prior.length&&+score>Math.max(...prior);
- const verdict=best?'New personal best.':score>=99?'Suspiciously competent.':score>=90?'Barely human.':score>=80?'Close enough.':score>=60?'Room for error.':'Very human.';
- const order=dailyOrder(activeDay),top=order[a.indexOf(Math.max(...a))];
- return '<div class="score dailyScore"><div class="line"><span>Daily accuracy</span><span>'+streak()+'-day streak</span></div><div class=total><h2>'+score.replace('.','<span class="decimal">.</span>')+'%</h2>'+art[top]+'</div><strong>'+verdict+'</strong></div>'
-}
-function chatCard(a){
- const order=dailyOrder(activeDay);
- const number=activeDay-Date.UTC(2026,11,25)/86400000+1;
+function chatCard(a,d){
+ const order=dailyOrder(d);
+ const number=d-Date.UTC(2026,11,25)/86400000+1;
  const rows=a.map((v,i)=>tiles(v,order[i])+' '+v.toFixed(1)+'%'+(v===100?' 👑':'')).join('\n');
  return 'The Daily Error · '+number+' · '+avg(a)+'%\n'+rows+'\n\nhttps://humanerror.space/'
 }
@@ -245,6 +305,25 @@ const statSlot=[0,5,2,3,6,7,8];
 function dailyOrder(d){
  const count=db.days[d]?.length||0;
  return db.orders?.[d]||(!count?dailyGames:[...Array.from({length:count},(_,i)=>i),...lineup.filter(id=>id>=count)])
+}
+function legacyPerfect(){
+ if(db.legacyPerfect)return db.legacyPerfect;
+ let min=0,unknown=false;
+ for(const id of arcade){
+  const stat=db.stats[statSlot[id]];
+  if(stat?.best!==100)continue;
+  const dailyScores=Object.keys(db.days).map(d=>db.days[d][dailyOrder(+d).indexOf(id)]).filter(Number.isFinite);
+  const count=stat.n-dailyScores.length;
+  if(count<=0)continue;
+  const sum=stat.total-dailyScores.reduce((a,b)=>a+b,0);
+  if(Math.abs(sum-count*100)<.001)min+=count;
+  else{
+   const confirmed=dailyScores.includes(100)?0:1;
+   min+=confirmed;
+   if(sum+.001>=100*(confirmed+1))unknown=true;
+  }
+ }
+ return {min,unknown}
 }
 function gameId(){return session==='daily'?dailyOrder(activeDay)[index]:session==='party'?lineup[index]:index}
 function badge(mode){return '<small>'+(mode==='free'?'7 games · Unlimited play':'2–8 players')+'</small>'}
@@ -761,6 +840,7 @@ function report(w,value,button){
  return
  }
  load();
+ db.legacyPerfect??=legacyPerfect();
  if(session==='daily'){
  if(activeDay!==day()){home();page.insertAdjacentHTML('afterbegin','<p>It’s a new day. Yesterday’s challenge has closed.</p>');return}
  let a=db.days[activeDay]??=[];
@@ -773,7 +853,8 @@ function report(w,value,button){
  const next=w.document.getElementById(button);
  queueMicrotask(()=>{next.textContent=index===4?'See daily results →':'Next';next.onclick=()=>{if(index===4)results();else daily()}});
  }
- const id=gameId();const stat=db.stats[statSlot[id]]??={n:0,total:0,best:0};stat.n++;stat.total+=score;stat.best=Math.max(stat.best,score);save()
+ const id=gameId();const stat=db.stats[statSlot[id]]??={n:0,total:0,best:0};if(session==='free'&&score===100)db.arcadePerfect=(db.arcadePerfect||0)+1;
+ stat.n++;stat.total+=score;stat.best=Math.max(stat.best,score);save()
 }
 function ranking(){
  return teams.map((v,i)=>({name:players[i],score:avg(v),scores:v})).sort((a,b)=>b.score-a.score)
@@ -803,21 +884,20 @@ function champion(ranks){
  return '<div class="score match"><small>'+(winners.length>1?'Joint winners':'Match winner')+'</small><h2>'+ranks[0].score+'%</h2><strong>'+winners.join(' &amp; ')+'</strong></div>'
 }
 function results(){
- const multi=session==='party',a=db.days[activeDay]||[];
- const ranks=multi?ranking():[];
- const rows=multi?ranks.map((v,i)=>`<div class=row><span>${ranks.findIndex(x=>x.score===v.score)+1}. ${esc(v.name)}</span>${v.score}%</div>`).join(''):dailyOrder(activeDay).map((id,i)=>`<div class=row><span class=title>${titles[id]}</span><div class=meter style="--c:${colours[id]}" aria-hidden=true>${Array.from({length:5},(_,j)=>'<i class="'+(j<Math.round(a[i]/20)?'on':'')+'"></i>').join('')}</div><span class=num>${a[i].toFixed(1)}%</span></div>`).join('');
- show('results',multi?'Final standings':dateText(activeDay),`<h1>${multi?'Leaderboard':'The Daily Error'}</h1>${multi?champion(ranks):dailyCard(a)}${rows}${multi?breakdown(ranks):week()}<button id=send class=btn>Share results</button><textarea id=copy hidden readonly></textarea>${multi?'<button class=ghost id=again>Rematch</button><button class=ghost id=change>Change players</button>':'<button class=ghost id=again>Arcade</button>'}<button class=ghost id=returnHome>Back to home</button>`);
- if(multi)sound.play('score',100);
- $('again').onclick=multi?match:free;if(multi)$('change').onclick=()=>setup(players.length,players); $('returnHome').onclick=home;
- const text=multi?'Human Error · Pass & Play\n'+ranks.map((x,i)=>(['🥇','🥈','🥉'][ranks.findIndex(y=>y.score===x.score)]||((i+1)+'.'))+' '+x.name+' '+x.score+'%').join('\n'):chatCard(a);
+ if(session!=='party')return reports(activeDay);
+ const ranks=ranking();
+ const rows=ranks.map((v,i)=>`<div class=row><span>${ranks.findIndex(x=>x.score===v.score)+1}. ${esc(v.name)}</span><span>${v.score}%</span></div>`).join('');
+ show('results','Final standings',`<h1>Leaderboard</h1>${champion(ranks)}${rows}${breakdown(ranks)}<button id=send class=btn>Share results</button><textarea id=copy hidden readonly></textarea><button class=ghost id=again>Rematch</button><button class=ghost id=change>Change players</button><button class=ghost id=returnHome>Back to home</button>`);
+ sound.play('score',100);
+ $('again').onclick=match;$('change').onclick=()=>setup(players.length,players);$('returnHome').onclick=home;
+ const text='Human Error · Pass & Play\n'+ranks.map((x,i)=>(['🥇','🥈','🥉'][ranks.findIndex(y=>y.score===x.score)]||((i+1)+'. '))+' '+x.name+' '+x.score+'%').join('\n');
  $('send').onclick=()=>copyScore(text,$('send'),$('copy'))
 }
 function tiles(score,i){
  const n=Math.round(score/20);
  return ['🟨','🟥','🟦','🟪','🟩','🟥','🟦'][i].repeat(n)+'⬜'.repeat(5-n)
 }
-async function copyScore(text,btn,field){
- const mode=session;
+async function copyScore(text,btn,field,mode=session){
  let ok=false;
  try{await navigator.clipboard.writeText(text);ok=true}catch{
  field.hidden=false;field.value=text;field.focus();field.select();
@@ -827,10 +907,119 @@ async function copyScore(text,btn,field){
  if(ok)usage.track('scorecard-copy',{mode});
  btn.textContent=ok?'Copied ✓':'Select and copy below';
 }
-function stats(){
- let days=Object.values(db.days).filter(a=>a.length===5);
- show('stats','On this browser',`<h1>My stats</h1><div class=stats><div><b>${days.length}</b>Daily sets</div><div><b>${streak()}</b>Day streak</div><div><b>${recordRun()}</b>Best streak</div><div><b>${days.length?Math.max(...days.map(a=>+avg(a))).toFixed(1)+'%':'—'}</b>Best daily score</div></div>${week()}<p class=streakNote>Finish all five before midnight to keep your streak.</p><p>Daily and Arcade rounds count here. Shared matches stay separate.</p>${arcade.map(i=>{let t=titles[i],s=db.stats[statSlot[i]];return `<div class=row><i style="--c:${colours[i]}"></i><span>${t}<br><small>${s?.n||0} ${s?.n===1?'round':'rounds'}</small></span><small>${s?'Avg '+(s.total/s.n).toFixed(1)+'% · Best '+s.best.toFixed(1)+'%':'Unplayed'}</small></div>`}).join('')}<button class=ghost id=practice>Arcade</button>`);$('practice').onclick=free
+function stats(){load();reports()}
+function reports(selectedDay){
+ const today=day(),days=completed(),historyDays=Object.fromEntries(days.map(d=>[d,db.days[d]]));
+ const mean=d=>+avg(historyDays[d]),scores=days.map(mean),best=Math.max(...scores);
+ const pct=n=>n.toFixed(1)+'%',date=d=>new Date(d*86400000);
+ const fmt=(d,opts={day:'numeric',month:'short',year:'numeric'})=>date(d).toLocaleDateString('en-GB',{...opts,timeZone:'UTC'});
+ const colours=['#ffcd27','#ff7964','#abcaff','#d5c2ff','#a6dfb2','#ff7964','#abcaff'];
+ const skills=['Colour','Alignment','Timing','Memory','Volume','Balance','Precision'];
+ const firstDay=Date.UTC(2026,11,25)/86400000;
+ const monthOf=d=>date(d).getUTCFullYear()*12+date(d).getUTCMonth();
+ let month=monthOf(selectedDay??today),main;
+ const link=(text,d)=>'<button class="r-text" data-day="'+d+'">'+text+'</button>';
+ function page(which,html){
+  html=html.replace(/(<(?:div|b) class="(?:r-big|r-figure)")>([0-9]+)\./g,(_,tag,n)=>tag.slice(0,-1)+(n==='100'?' tight':'')+'">'+n+'<span style="margin:0 .046em">.</span>');
+  show(which,which==='stats'?'On this browser':'Daily results','<div class="report">'+html+'</div>');
+  main=$('page').firstElementChild;
+  main.onclick=e=>{const el=e.target.closest('[data-day],[data-stats]');if(el)el.dataset.day?results(+el.dataset.day):stats()};
+  main.onkeydown=e=>{if(e.target.matches('g[data-day]')&&['Enter',' '].includes(e.key)){e.preventDefault();results(+e.target.dataset.day)}};
+  if($('practice'))$('practice').onclick=free;
+  if($('playDaily'))$('playDaily').onclick=daily
+ }
+function results(d=today){
+
+ if(!historyDays[d])return stats();
+ const order=dailyOrder(d);
+ let run=1;while(historyDays[d-run])run++;
+ const row=historyDays[d],score=mean(d),past=days.filter(i=>i<d).map(mean),pb=past.length&&score>Math.max(...past),diff=historyDays[d-1]?+(score-mean(d-1)).toFixed(1):null
+ const top=order[row.indexOf(Math.max(...row))],low=order[row.indexOf(Math.min(...row))]
+ const message=pb?'New personal best':score>=90?'Barely human.':score>=80?'Close enough.':'Very human.'
+ const sync=link(d===today?'yesterday':'the day before',d-1)
+ const delta=diff===null?'Your first set'+(past.length?' after a break.':'.'):diff===0?'Same score as '+sync:'<b>'+(diff>0?'↑ ':'↓ ')+Math.abs(diff).toFixed(1)+' pts</b> vs '+sync
+ page('daily',`<header><small>${d>=firstDay?'Daily № '+(d-firstDay+1):'Daily'} · ${fmt(d)}</small><button data-stats>My Stats ↗</button></header>
+ <h1>The Daily Error</h1>
+ <div class="r-box r-hero"><div class="r-label"><span>Daily accuracy</span><span>${run}-day streak</span></div>
+ <div class="r-line"><div class="r-big">${pct(score)}</div><div class="mascot">${art[top]}<span class="r-spark">✦</span><span class="r-spark left">✧</span></div></div>
+ ${pb?'<div class="r-badge"><i>★</i> New personal best</div>':'<strong>'+message+'</strong>'}
+ <div class="r-compare"><span>${delta}</span>${d===today||!historyDays[today]?'':link('Today ↗',today)}</div></div>
+ <div class="rows">${order.map((id,i)=>`<div class="r-row"><b>${titles[id]}</b><span class="blocks" aria-hidden="true" style="--c:${colours[id]}">${Array.from({length:5},(_,j)=>'<i class="'+(j<Math.round(row[i]/20)?'on':'')+'"></i>').join('')}</span><span class="r-num">${pct(row[i])}</span></div>`).join('')}</div>
+ <div class="notes"><div class="r-note"><small>Strongest skill</small><b>${skills[top]}</b><p>${['An eye for colour.','Straight as an arrow.','Right on time.','A sharp memory.','A steady pour.','Perfectly poised.'][top]}</p></div>${Math.max(...row)===Math.min(...row)?'<div class="r-note"><small>Consistency</small><b>All five tied</b><p>Same score every time.</p></div>':`<div class="r-note"><small>Biggest error</small><b>${skills[low]}</b><p>${(100-Math.min(...row)).toFixed(1)} points off.</p></div>`}</div>
+ <button class="r-btn" id="send">Share results</button><textarea id="copy" hidden readonly aria-label="Score to copy"></textarea>
+ ${d===today?'<div class="countdown"><small>Next Daily Error in</small><b id="remaining"></b></div>':'<p class="caption">Showing a past Daily Error.</p>'}
+ <div class="r-week">${Array.from({length:7},(_,i)=>{const v=d-6+i;return '<div><small>'+fmt(v,{weekday:'short'})+'</small>'+(historyDays[v]?'<button data-day="'+v+'" class="'+(v===d?'r-today':'')+'" aria-label="'+fmt(v)+' '+pct(mean(v))+'">✓</button>':'<span style="display:grid;place-items:center;min-height:36px">'+(v>0?date(v).getDate():'–')+'</span>')+'</div>'}).join('')}</div>
+ <div class="r-links"><button data-stats>My Stats ↗</button><button id="practice">Arcade</button></div>`)
+ if(d===today){
+  const target=$('remaining');tick();
+  const handle=setInterval(()=>{if(!target.isConnected)clearInterval(handle);else tick()},1000)
+ }
+ $('send').onclick=()=>copyScore(chatCard(row,d),$('send'),$('copy'),'daily')
 }
+function tick(){
+ if(!$('remaining'))return
+ if(day()!==today){$('remaining').parentNode.innerHTML='<button id="fresh">Play today’s Daily Error →</button>';$('fresh').onclick=daily;return}
+ let now=new Date(),mid=new Date(now);mid.setHours(24,0,0,0)
+ let sec=Math.ceil((mid-now)/1000)
+ $('remaining').textContent=[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+
+function chart(){
+ const data=Array.from({length:7},(_,i)=>today-6+i);
+ const active=data.filter(d=>historyDays[d]);
+ if(!active.length)return '<p>Finish a Daily Error to see your accuracy here.</p>';
+ const floor=Math.min(70,Math.floor(Math.min(...active.map(mean))/10)*10);
+ const x=i=>28+i*51,y=n=>25+(100-n)*88/(100-floor);
+ const path=data.map((d,i)=>historyDays[d]?((i&&historyDays[d-1]?'L':'M')+x(i)+' '+y(mean(d))):'').join(' ');
+ return `<svg class="chart" viewBox="0 0 362 147" aria-label="Accuracy for the last seven days">
+ <defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#285ada" stop-opacity=".25"/><stop offset="1" stop-color="#285ada" stop-opacity=".01"/></linearGradient></defs>
+ ${[38,72,106].map(v=>'<path d="M6 '+v+'H356" stroke="#24242450" stroke-dasharray="3 4"/>').join('')}
+ ${active.length===7?`<path d="${path} V122H28Z" fill="url(#fill)"/>`:''}
+ <path class="trend" d="${path}" pathLength="1" stroke="#285ada" stroke-width="3.5" stroke-linejoin="round" fill="none"/>
+ ${data.map((d,i)=>`<text text-anchor="middle" x="${x(i)}" y="139">${fmt(d,{weekday:'short'}).toUpperCase()}</text>${!historyDays[d]?`<text x="${x(i)}" y="100" text-anchor="middle">–</text>`:`<g role="button" tabindex="0" aria-label="${fmt(d)} ${pct(mean(d))}" data-day="${d}"><rect x="${x(i)-24}" width="48" height="147" fill="transparent"/><circle cx="${x(i)}" cy="${y(mean(d))}" r="${i===6?7:5}" fill="${i===6?'#ffcd27':'#f5f2e9'}" stroke="#242424" stroke-width="2.2"/><text class="val" x="${x(i)}" y="${y(mean(d))-14}" text-anchor="middle">${pct(mean(d))}</text></g>`}`).join('')}</svg>`
+}
+function calendar(){
+ const first=new Date(Date.UTC(Math.floor(month/12),month%12,1)),count=new Date(Date.UTC(Math.floor(month/12),month%12+1,0)).getUTCDate(),offset=(first.getUTCDay()+6)%7
+ const start=first.getTime()/86400000
+ const total=days.filter(d=>d>=start&&d<start+count).length
+ $('month').innerHTML=`<div class="r-line"><h2>${fmt(start,{month:'long',year:'numeric'})}</h2><div class="r-month"><button aria-label="Previous month" id="prev" ${month<=monthOf(days[0]??today)?'disabled':''}>←</button><button aria-label="Next month" id="next" ${month>=monthOf(today)?'disabled':''}>→</button></div></div>
+ <p>${total} Daily sets completed</p>
+ <div class="cal">${'Mon Tue Wed Thu Fri Sat Sun'.split(' ').map(d=>'<small>'+d+'</small>').join('')}${'<i></i>'.repeat(offset)}${Array.from({length:count},(_,i)=>{const d=start+i;return historyDays[d]?`<button data-day="${d}" class="${d===today?'r-today':''}" aria-label="${fmt(d)} ${pct(mean(d))}">${i+1}</button>`:`<span style="opacity:${d>today||d<firstDay ? .38 : 1}">${i+1}</span>`}).join('')}</div>
+ <p>${total?'Tap a filled day to see your results.':'Finish all five games to mark a day.'}</p>`
+ $('prev').onclick=()=>{month--;calendar()};$('next').onclick=()=>{month++;calendar()}
+}
+
+function stats(){
+ const average=(span,id)=>{
+  const a=span.map(d=>historyDays[d][dailyOrder(d).indexOf(id)]);
+  return a.every(Number.isFinite)?a.reduce((v,n)=>v+n,0)/a.length:null
+ };
+ const compare=days.length<14?null:dailyGames.map(id=>{
+  const recent=average(days.slice(-7),id),prior=average(days.slice(-14,-7),id);
+  return {id,delta:recent===null||prior===null?0:recent-prior}
+ }).sort((a,b)=>b.delta-a.delta)[0];
+ const legacy=legacyPerfect();
+ const perfect=Object.values(db.days).flat().filter(n=>n===100).length+legacy.min+(db.arcadePerfect||0);
+ const bestDay=days[scores.indexOf(best)];
+ const latest=days.at(-1);
+ page('stats',`<header><small>Daily history</small>${latest?link(latest===today?'Daily results ↗':'Last results ↗',latest):''}</header>
+ <h1>My Stats</h1><div class="duo">
+ <div class="r-box"><small>Personal best</small><b class="r-figure">${latest?pct(best):'—'}</b><p>${latest?link(fmt(bestDay),bestDay):'No completed sets'}</p></div>
+ <div class="r-box"><small>Daily average</small><b class="r-figure">${latest?pct(+avg(scores)):'—'}</b><p>All completed sets</p></div></div>
+ <div class="r-metrics">${[[days.length,'Daily sets'],[streak(),'Day streak'],[recordRun(),'Best streak'],[perfect+(legacy.unknown?'+':''),'Perfect rounds']].map(([n,t])=>'<div><b>'+n+'</b><small>'+t+'</small></div>').join('')}</div>
+ ${legacy.unknown?'<p class="caption">The + means older Arcade records may include more perfect rounds.</p>':''}
+ <section class="r-section"><div class="r-line"><h2>Last 7 days</h2><small>Daily accuracy</small></div>${chart()}
+ ${compare?.delta>=.05?`<div class="r-box r-gain">${art[compare.id]}<div><small>Most improved</small><b>${skills[compare.id]} ↑ ${compare.delta.toFixed(1)} pts</b><p>Last 7 Daily sets vs the previous 7.</p></div></div>`:''}</section>
+ <section class="r-section" id="month"></section>
+ <section class="r-section"><h2>By game</h2><p>Daily and Arcade rounds, excluding Pass &amp; Play.</p><div class="r-gameRow"><div><small>Game</small></div><small>Avg</small><small>Best</small></div>
+ ${arcade.map(id=>{const t=db.stats[statSlot[id]];return `<div class="r-gameRow"><div><b><i style="--c:${colours[id]}"></i>${titles[id]}</b><span>${t?.n||0} ${t?.n===1?'round':'rounds'}</span></div><b>${t?.n?pct(t.total/t.n):'—'}</b><b>${t?.n?pct(t.best):'—'}</b></div>`}).join('')}</section>
+ ${historyDays[today]?`<button class="r-btn" data-day="${today}">Today's results</button>`:'<button class="r-btn" id="playDaily">'+(db.days[today]?.length?'Continue':'Play')+' The Daily Error</button>'}
+ <div class="r-links"><button id="practice">Arcade</button></div>`)
+ calendar()
+}
+if(selectedDay===undefined)stats();else results(selectedDay)
+}
+
 home();
 function openPlaytests(){
  if(location.hash!=='#playtests')return;
