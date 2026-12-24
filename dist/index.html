@@ -92,6 +92,8 @@
 .report .r-badge i{color:var(--yellow);font:17px/12px Arial}
 .report .mascot{position:relative;transform:rotate(3deg)}.report .mascot svg{display:block;width:100%}.report .r-spark{position:absolute;font-size:5cqw;line-height:1;top:0;right:-2%}.report .r-spark.left{top:59%;left:-5%}
 .report .r-hero strong{font-size:clamp(18px,5vw,26px);letter-spacing:-.045em}
+.report .r-hero .quips{font:italic 500 clamp(15px,3.9vw,19px)/1.22 Arial;letter-spacing:-.025em;margin-top:4px;text-wrap:pretty}
+.report .r-hero .r-badge{transform:none}
 .report .r-compare{margin:12px 0 0;border-top:1.5px solid #24242480;padding-top:10px;display:flex;align-items:center;gap:7px;font-size:14px}
 .report .r-compare b{font-weight:900}.report .r-compare button{margin-left:auto}
 .report .rows{margin:22px 0 16px}
@@ -1034,6 +1036,29 @@ async function copyScore(text,btn,field,mode=session){
  btn.textContent=ok?'Copied ✓':'Select and copy below';
 }
 function stats(){load();reports()}
+function dailyCommentary(score,row,order,past,diff,run){
+ const [lowest,second]=[...row].sort((a,b)=>a-b)
+ const index=row.indexOf(lowest),game=titles[order[index]]
+ const position=['first','second','third','fourth','fifth'][index]
+ if(score>=100)return ['Perfect.',"Please complete a CAPTCHA.","You’ve missed the point of the website.","Well, this is embarrassing for us.","We’ll be investigating."]
+ if(score>=99)return ['Almost perfect.',"That decimal is going to haunt you.","We’d round up. But we won’t.","You were this close to a crown.","Even your mistakes are tiny. Annoying."]
+ if(lowest>95)return ['Five for five.',"We get it. You’re good.","Even your worst was showing off.","Did you rehearse this?","Give us something to work with."]
+ if(second>=95&&lowest<60)return ['So close to a clean sweep.',"We were all rooting for you.","Four masterpieces and a rough sketch.",index===4?"You had us in the first four.":"You had us in four out of five.",`${game} would like a word.`]
+ if(second-lowest>=25)return ['One little hiccup.',"You know which game to blame.",`That ${position} row has some explaining to do.`,`You might want a word with ${game}${game.endsWith("?")?"":"."}`,"Four games and a very public disagreement."]
+ if(past.length&&score>Math.max(...past))return ['New personal best',"Look at you, raising expectations.","Tomorrow’s you is going to hate you.","Great. Now you have to beat that.","Try to remember what you did."]
+ if(past.length>=3&&score<Math.min(...past))return ['A personal best.',"From the other end.","If we turn the chart upside down.","For making tomorrow look easy.","In the wrong direction."]
+ if(run===7)return ['Seven days straight.',"A week of this? You okay?","We’re basically in a relationship now.","You’ve made a habit of being judged.","See you tomorrow. Obviously."]
+ if(past.length&&diff===null)return ['Look who remembered us.',"We’ve been very brave about it.","Your streak went out for milk.","We definitely weren’t counting the days.","We saved your seat. Your streak, though…"]
+ if(diff===0)return ['Déjà vu.',"Consistent. We’ll give you that.","You could’ve just sent yesterday’s score.","Same score. All that effort.","Have you tried a different number?"]
+ if(diff>=8)return ['Look who’s improving.',"Yesterday’s you paved the way. Badly.","Whatever you had for breakfast, repeat it.","Your comeback tour starts here.","You’ve clearly been practising. Or sleeping."]
+ if(diff<=-10)return ['Quite the follow-up.',"Yesterday’s you would be disappointed.","Did yesterday use up the good guesses?","You peaked a little early.","Was that your evil twin yesterday?"]
+ if(score>=95)return ['Alright, show-off.',"You must be insufferable at board games.","Your ego has been notified.","We preferred you humble.","Save some accuracy for the rest of us."]
+ if(score>=90)return ['Look at you.',"Screenshot it before tomorrow.","You’ve earned a little smugness.","So that confidence wasn’t a bluff.","Try to act surprised."]
+ if(score>=80)return ['Respectable.',"Good enough to share. Just.","You’re doing surprisingly well for a human.","Your instincts can keep their job.","Close enough to start an argument."]
+ if(score>=70)return ['Bold effort.',"Confidence did a lot of heavy lifting.","You were very sure of yourself, weren’t you?","Your eyes and brain should probably meet.","Let’s call it character development."]
+ if(score>=60)return ['Oh dear.',"Were you holding your phone upside down?","Love the confidence. Less so the execution.","Your brain appears to be working remotely.","Have you tried looking?"]
+ return ['Exceptionally human.',"The website is named after you.","We might need a bigger margin.","You took the brief a little too seriously.","Thank you for keeping us in business."]
+}
 function reports(selectedDay){
  const today=day(),days=completed(),historyDays=Object.fromEntries(days.map(d=>[d,db.days[d]]));
  const mean=d=>+avg(historyDays[d]),scores=days.map(mean),best=Math.max(...scores);
@@ -1061,14 +1086,16 @@ function results(d=today){
  let run=1;while(historyDays[d-run])run++;
  const row=historyDays[d],score=mean(d),past=days.filter(i=>i<d).map(mean),pb=past.length&&score>Math.max(...past),diff=historyDays[d-1]?+(score-mean(d-1)).toFixed(1):null
  const top=order[row.indexOf(Math.max(...row))],low=order[row.indexOf(Math.min(...row))]
- const message=pb?'New personal best':score>=90?'Barely human.':score>=80?'Close enough.':'Very human.'
+ const [message,...lines]=dailyCommentary(score,row,order,past,diff,run)
+ const punch=lines[d%lines.length]
  const sync=link(d===today?'yesterday':'the day before',d-1)
  const delta=diff===null?'Your first set'+(past.length?' after a break.':'.'):diff===0?'Same score as '+sync:'<b>'+(diff>0?'↑ ':'↓ ')+Math.abs(diff).toFixed(1)+' pts</b> vs '+sync
  page('daily',`<header><small>${d>=firstDay?'Daily № '+(d-firstDay+1):'Daily'} · ${fmt(d)}</small><button data-stats>My Stats ↗</button></header>
  <h1>The Daily Error</h1>
  <div class="r-box r-hero"><div class="r-label"><span>Daily accuracy</span><span>${run}-day streak</span></div>
  <div class="r-line"><div class="r-big">${pct(score)}</div><div class="mascot">${art[top]}<span class="r-spark">✦</span><span class="r-spark left">✧</span></div></div>
- ${pb?'<div class="r-badge"><i>★</i> New personal best</div>':'<strong>'+message+'</strong>'}
+ ${pb?'<div class="r-badge"><i>★</i> New personal best</div>':''}
+ <div aria-live="polite">${pb&&message==='New personal best'?'':'<strong>'+message+'</strong>'}<p class="quips">${punch}</p></div>
  <div class="r-compare"><span>${delta}</span>${d===today||!historyDays[today]?'':link('Today ↗',today)}</div></div>
  <div class="rows">${order.map((id,i)=>`<div class="r-row"><b>${titles[id]}</b><span class="blocks" aria-hidden="true" style="--c:${colours[id]}">${Array.from({length:5},(_,j)=>'<i class="'+(j<Math.round(row[i]/20)?'on':'')+'"></i>').join('')}</span><span class="r-num">${pct(row[i])}</span></div>`).join('')}</div>
  <div class="notes"><div class="r-note"><small>Strongest skill</small><b>${skills[top]}</b><p>${['An eye for colour.','Straight as an arrow.','Right on time.','A sharp memory.','A steady pour.','Perfectly poised.'][top]}</p></div>${Math.max(...row)===Math.min(...row)?'<div class="r-note"><small>Consistency</small><b>All five tied</b><p>Same score every time.</p></div>':`<div class="r-note"><small>Biggest error</small><b>${skills[low]}</b><p>${(100-Math.min(...row)).toFixed(1)} points off.</p></div>`}</div>
