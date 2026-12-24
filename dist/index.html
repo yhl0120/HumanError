@@ -103,7 +103,7 @@ function chatCard(a){
  const order=dailyOrder(activeDay);
  const number=activeDay-Date.UTC(2026,11,25)/86400000+1;
  const rows=a.map((v,i)=>tiles(v,order[i])+' '+v.toFixed(1)+'%').join('\n');
- return 'The Daily Error · '+number+' · '+avg(a)+'%\n'+rows
+ return 'The Daily Error · '+number+' · '+avg(a)+'%\n'+rows+'\n\nhttps://humanerror.space/'
 }
 
 function streak(){let n=0,d=day();if(db.days[d]?.length!==5)d--;while(db.days[d]?.length===5){n++;d--}return n}
