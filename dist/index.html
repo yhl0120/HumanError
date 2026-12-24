@@ -60,7 +60,7 @@
 @media(prefers-reduced-motion:no-preference){
  .glint{animation:glimmer 2.9s ease-in-out infinite}
 }
-.lights svg{overflow:visible}
+.lights svg{overflow:visible}.lights{overflow-x:clip}
 @media(max-width:420px){.tinsel svg:last-child{display:none}}
 #daily.launch+.tinsel{display:none}
 .festive>svg{overflow:visible}
@@ -152,6 +152,9 @@
 .report .r-gain svg{max-width:105px}
 .report .r-metrics small{letter-spacing:0}
 @media(max-width:370px){.report .blocks{gap:2px}.report .r-gameRow{gap:3px;grid-template-columns:1fr 19% 19%}.report .r-gameRow i{margin-right:4px}.report .r-label{letter-spacing:0}}
+.cast svg ellipse,.cast svg circle{transition:transform .13s ease-out}
+@media(prefers-reduced-motion:reduce){.cast svg ellipse,.cast svg circle{transition:none}}
+.intro strong{display:block}
 </style>
 <svg width="0" height="0" style="position:absolute"><defs>
 <style>text{fill:#242424;font-family:Arial,sans-serif}.heavy{font-family:'Arial Black',Arial,sans-serif;font-weight:900}.tag{font:bold 15px 'Courier New',monospace;letter-spacing:1px}.cream{fill:#F5F2E9}</style>
@@ -297,7 +300,7 @@ function chatCard(a,d){
 
 function streak(){let n=0,d=day();if(db.days[d]?.length!==5)d--;while(db.days[d]?.length===5){n++;d--}return n}
 function show(name,label,body,back=home){
- clearReward();sound.play('stop');$('back').style.visibility='';view=name;frame=null;$('host').replaceChildren();page.hidden=false;$('nav').hidden=name==='home';$('label').textContent=label;$('back').textContent='← Home';$('back').onclick=back;page.innerHTML=body;window.scrollTo(0,0)
+ homeCast?.stop();homeCast=null;clearReward();sound.play('stop');$('back').style.visibility='';view=name;frame=null;$('host').replaceChildren();page.hidden=false;$('nav').hidden=name==='home';$('label').textContent=label;$('back').textContent='← Home';$('back').onclick=back;page.innerHTML=body;window.scrollTo(0,0)
 }
 const lineup=[0,4,2,1,3]; // Pass & Play and legacy daily sessions
 const dailyGames=[0,4,2,5,3],arcade=[...dailyGames,1,6];
@@ -326,7 +329,7 @@ function legacyPerfect(){
  return {min,unknown}
 }
 function gameId(){return session==='daily'?dailyOrder(activeDay)[index]:session==='party'?lineup[index]:index}
-function badge(mode){return '<small>'+(mode==='free'?'7 games · Unlimited play':'2–8 players')+'</small>'}
+function badge(mode){return '<small>'+(mode==='free'?'All games · Unlimited play':'2–8 players')+'</small>'}
 // Round effects live in the game's frame. Cancel pending reveals on Next or exit.
 let clearReward=()=>{};
 function roundReward(w,n,button,id){
@@ -725,13 +728,135 @@ function christmasLights(){
   <path d="M6 10Q5 12 5.5 14" stroke="white" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>`
  }).join('')+'</div>'
 }
+// Work on the homepage copies only, including the mirrored pair on the blue paint.
+function wakeCast(row,ids){
+ const motion=matchMedia('(prefers-reduced-motion: no-preference)')
+ const controller=new AbortController(),options={passive:true,signal:controller.signal}
+ const faces=[],svgGroup=()=>document.createElementNS('http://www.w3.org/2000/svg','g')
+ function collect(parent,nodes){
+  const lids=svgGroup()
+  nodes[0].before(lids)
+  lids.append(...nodes)
+  const whites=[...lids.querySelectorAll('ellipse')].slice(0,2)
+  const pupils=[...lids.querySelectorAll('ellipse,circle')].slice(2)
+  const eyes=whites.map((white,i)=>{
+   const pupil=pupils[i]
+   const read=(el,attr)=>Number(el.getAttribute(attr))
+   const gap=attr=>read(white,attr)-(read(pupil,attr)||read(pupil,'r'))
+   return {pupil,x:read(white,'cx'),y:read(white,'cy'),px:read(pupil,'cx'),py:read(pupil,'cy'),rx:gap('rx')*.86,ry:gap('ry')*.86}
+  })
+  faces.push({parent,lids,eyes,cx:(eyes[0].x+eyes[1].x)/2,cy:eyes[0].y})
+ }
+ Array.from(row.children).forEach((svg,i)=>{
+  for(const use of svg.querySelectorAll('use[href="#eyes"]')){
+   const face=document.getElementById('eyes').cloneNode(true)
+   face.removeAttribute('id')
+   face.setAttribute('transform',use.getAttribute('transform'))
+   face.setAttribute('stroke','none')
+   use.replaceWith(face)
+   collect(face,[...face.children])
+  }
+  if(ids[i]===4){
+   const cup=svg.lastElementChild
+   collect(cup,[cup.querySelector('g'),...cup.querySelectorAll('circle')])
+  }else if(ids[i]===5){
+   const face=svg.querySelector('g g')
+   collect(face,[...face.children])
+  }
+ })
+ let point=null,frame=0,reset
+ const active=()=>motion.matches&&!document.hidden&&row.isConnected&&!document.querySelector('dialog[open]')
+ function blink(face){
+  if(!active())return
+  face.lids.style.transformBox='fill-box'
+  face.lids.style.transformOrigin='center'
+  face.lids.animate([{transform:'scaleY(1)'},{transform:'scaleY(.055)',offset:.43},{transform:'scaleY(.055)',offset:.54},{transform:'scaleY(1)'}],{duration:175,easing:'ease-in-out'})
+ }
+ function auto(face,i){
+  const loop=()=>{blink(face);face.timer=setTimeout(loop,3500+Math.random()*5200)}
+  face.timer=setTimeout(loop,650+i*830+Math.random()*670)
+ }
+ faces.forEach(auto)
+ // Read all matrices first. Local coordinates account for rotation and mirroring.
+ function aim(){
+  frame=0
+  const target=active()?point:null
+  const local=faces.map(({parent})=>{
+   const matrix=target&&parent.getScreenCTM()
+   return matrix&&target.matrixTransform(matrix.inverse())
+  })
+  faces.forEach(({eyes,cx,cy},i)=>{
+   const p=local[i],dx=p?p.x-cx:0,dy=p?p.y-cy:0
+   const length=Math.hypot(dx,dy,35)
+   for(const eye of eyes){
+    const x=p?eye.x-eye.px+eye.rx*dx/length:0
+    const y=p?eye.y-eye.py+eye.ry*dy/length:0
+    eye.pupil.style.transform='translate('+x+'px,'+y+'px)'
+   }
+  })
+ }
+ function schedule(){if(!frame)frame=requestAnimationFrame(aim)}
+ function rest(){point=null;schedule()}
+ function follow(e){
+  if(!active()||!e.isPrimary)return
+  clearTimeout(reset)
+  point=new DOMPoint(e.clientX,e.clientY);schedule()
+  if(e.pointerType!=='mouse')reset=setTimeout(rest,1350)
+ }
+ window.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')follow(e)},options)
+ window.addEventListener('pointerdown',follow,options)
+ document.documentElement.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')rest()},options)
+ window.addEventListener('blur',rest,options)
+ window.addEventListener('scroll',()=>{if(point)schedule()},options)
+ window.addEventListener('resize',schedule,options)
+ document.addEventListener('visibilitychange',rest,options)
+ motion.addEventListener('change',rest,options)
+ return {
+  stop(){controller.abort();clearTimeout(reset);cancelAnimationFrame(frame);faces.forEach(f=>clearTimeout(f.timer))}
+ }
+}
+let homeCast=null
+const taglines=[
+ ["Being human comes with a margin of error.", "You don’t have to use it all."],
+ ["Your daily reminder that you’re human.", "As if you needed one."],
+ ["You’re only human.", "Let’s put a number on it."],
+ ["Trust your instincts.", "They’ve been wrong before."],
+ ["You know what five seconds feels like.", "All seven of them."],
+ ["Nobody’s perfect.", "We can tell you by how much."],
+ ["You’ve got a good eye.", "Try using that one."],
+ ["You said “close enough”.", "We heard “please round up”."],
+ ["You’ll know it when you see it.", "Then we’ll take it away."],
+ ["You’re 100% confident.", "Shame we score accuracy."],
+ ["You can picture it perfectly.", "Love what you’ve done with it."],
+ ["You’re entitled to your opinion.", "The clock begs to differ."],
+ ["You’ve been human your whole life.", "Bit late to blame the controls."],
+ ["Your memory is pretty good.", "If you remember correctly."],
+ ["If you nail it, it’s skill.", "If you miss, it’s your phone."],
+ ["You’re pretty good at ballparking it.", "We’re after the exact seat."],
+ ["You and your eyes agree.", "Cute. You’ve got a witness."],
+ ["You get five goes today.", "Got your excuses ready?"],
+ ["You could be spot on.", "There’s a first time for everything."],
+ ["You don’t need a ruler.", "Put the credit card away too."],
+ ["You’re sure that’s the middle?", "Of what?"],
+ ["You’d call those the same colour?", "That explains the socks."],
+ ["Your first guess was right.", "Then you got involved."],
+ ["You can do this with your eyes closed.", "We’d keep them open."],
+ ["You’re allowed to be a little off.", "We did say a little."],
+ ["You know the feeling of being right?", "Being wrong feels just like it."],
+ ["Your brain fills in the blanks.", "Quite the fiction writer."],
+ ["You’re practically a perfectionist.", "Emphasis on “practically”."],
+ ["You’re going with your gut?", "The one that said one more slice?"],
+ ["You’ve got this.", "We’ll tell you how much of it."]
+]
 function home(){
  load();let d=day(),a=db.days[d]||[];
  const festive=d===Date.UTC(2026,11,25)/86400000;
+ const offset=d-Date.UTC(2026,11,25)/86400000
+ const [setupText,punchline]=taglines[(offset%taglines.length+taglines.length)%taglines.length]
  show('home','',`${festive?christmasLights():''}<header class="${festive?'festive':''}"><svg viewBox="-5 -78 374 180" aria-label="Human Error"><use href="#logo"/>${festive?santaHat:''}</svg><p>${festive?'Merry<br>Christmas!':'Games for<br>fallible people.'}</p></header>
- <p class=intro>Being human comes with a margin of error. <strong style="white-space:nowrap"><em>We keep score.</em></strong></p>
+ <p class=intro>${setupText} <strong><em>${punchline}</em></strong></p>
  <div class=box><div class=line><span>${dateText(d)}</span><span>${a.length}/5 complete</span></div><h1>The Daily Error</h1>
- <div class=art>${dailyOrder(d).map(id=>art[id]).join('')}</div><div class="wrappedPlay"><button class="btn${a.length?'':' invite'}" id=daily>${a.length===5?'Score · '+avg(a)+'%':a.length?'Continue · '+titles[dailyOrder(d)[a.length]]:'Play'}</button>${festive&&!a.length?tinsel():''}</div>
+ <div class="art cast">${dailyOrder(d).map(id=>art[id]).join('')}</div><div class="wrappedPlay"><button class="btn${a.length?'':' invite'}" id=daily>${a.length===5?'Score · '+avg(a)+'%':a.length?'Continue · '+titles[dailyOrder(d)[a.length]]:'Play'}</button>${festive&&!a.length?tinsel():''}</div>
 </div>
  <div class=choices><button class=mini style="--c:#aac6ff" id=free><div><b>Arcade</b>${badge('free')}</div></button><button class=mini style="--c:#ff7964" id=party><div><b>Pass &amp; Play</b>${badge('party')}</div></button></div>
  <div class="line end"><span>${streak()}-day streak</span><button type=button class=soundBtn aria-label="Sound effects"></button><button id=stats>My stats ↗</button></div>
@@ -744,8 +869,8 @@ function home(){
   $('info').showModal();$('info').scrollTop=0
  }
  $('about').onclick=()=>info('About',`<div class="art" aria-hidden="true">${dailyGames.map(id=>art[id]).join('')}</div>
- <p><strong>How long is five seconds when nobody’s counting?</strong></p>
- <p>Human Error is a collection of tiny games about the gap between “that looks right” and getting it exactly right.</p>
+ <p><strong><em>The fine art of getting it slightly wrong.</em></strong></p>
+ <p>You know that moment when you’re sure you’ve nailed it? Human Error is a collection of tiny games that show you just how close you came.</p>
  <p>The Daily Error puts your memory, perception and timing to the test. Everyone gets the same five challenges each day.</p>
  <p>Being human comes with a margin of error. <em><strong>We keep score.</strong></em></p>`);
  $('privacy').onclick=()=>{info('Privacy',`<p><strong>Your scores stay in this browser.</strong> Human Error saves your daily progress, stats and sound preference here. Your streak comes from your daily results.</p>
@@ -757,6 +882,7 @@ function home(){
  <p>We don’t use advertising trackers. Our host, GitHub Pages, <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" target="_blank" rel="noopener noreferrer">logs IP addresses for security</a>.</p>`);usage.settings()};
  usage.controls();
  sound.mount(page.querySelector('.soundBtn'));$('daily').onclick=launchDaily;$('free').onclick=free;$('party').onclick=()=>setup(2);$('stats').onclick=stats
+ homeCast=wakeCast(page.querySelector('.cast'),dailyOrder(d))
 }
 const labSource="<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Human Error · Arcade<\/title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#f5f2e9;color:#242424;font:16px Arial,sans-serif;text-align:center;--accent:#ffce32}\nmain{width:min(93%,480px);margin:auto;padding:clamp(10px,2.5vh,28px) 0 22px}\nheader,nav,footer,#controls{display:flex;align-items:center;justify-content:space-between;gap:7px}\nheader{font:bold 23px/.9 Arial;letter-spacing:-1.6px;text-align:left}header i{display:inline-block;transform:rotate(16deg) translateY(2px);font-style:normal}\nsmall,footer{font:bold 12px monospace;letter-spacing:1px;text-transform:uppercase}\nbutton{color:inherit;background:none;font:700 16px Arial;cursor:pointer;touch-action:manipulation;border:2px solid;border-radius:40px;padding:13px 5px;-webkit-tap-highlight-color:transparent}\nnav{margin:19px 0}nav button{flex:1;font-size:clamp(12px,3.55vw,16px);padding:11px 0}\nnav button:first-child{flex:1.2}nav [aria-pressed=true],#controls button.down{background:var(--accent);box-shadow:0 3px #242424}\nh1,b{font:bold italic clamp(39px,11vw,55px)/1 Arial;letter-spacing:-.075em;-webkit-text-stroke:.026em;margin:0}\np{line-height:1.28;max-width:390px;min-height:2.56em;margin:9px auto 14px;display:grid;align-items:center;text-wrap:balance}\n#board{display:block;width:min(100%,46svh);margin:auto;background:var(--accent);border:2px solid;border-radius:24px;box-shadow:0 4px #242424;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}\n#board text{font:bold 14px monospace;letter-spacing:1px;fill:#242424;stroke:none;text-anchor:middle}\n#board .big{font:bold italic 49px Arial;letter-spacing:-3px}\n#feedback{min-height:64px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:15px}\n#feedback b{font-size:34px}#controls button{flex:1;font-size:18px;min-height:54px;background:#fffdf4;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}\n#controls #action{color:#fffdf4;background:#242424;border-color:#242424}\n#controls button:active{transform:translateY(2px)}footer{margin-top:17px;border-top:1.5px solid;padding-top:9px}\nfooter button{font:inherit;letter-spacing:0;text-transform:none;text-decoration:underline;border:0;padding:7px 0}\n[hidden]{display:none!important}button:focus-visible{outline:3px solid #285ada;outline-offset:3px}\n@media(max-height:700px){main{padding-top:9px}nav{margin:12px 0}h1{font-size:35px}p{font-size:15px;margin:6px auto 9px}#board{width:min(100%,43svh)}#feedback{min-height:51px}footer{margin-top:10px}}\nheader,nav{display:none}main{padding:clamp(10px,3svh,24px) 0}#board{width:min(100%,49svh)}@media(max-height:640px){#board{width:min(100%,42svh)}main{padding:6px 0}footer{margin-top:6px;padding-top:4px}#feedback{min-height:48px}}<\/style>\n<main>\n\n<h1><\/h1><p id=\"hint\"><\/p>\n<svg id=\"board\" viewBox=\"0 0 400 400\" role=\"img\"><\/svg>\n<div id=\"feedback\" aria-live=\"polite\"><\/div>\n<div id=\"controls\"><button id=\"left\" hidden>← Left<\/button><button id=\"action\">Release<\/button><button id=\"right\" hidden>Right →<\/button><\/div>\n<footer><span id=\"round\"><\/span><button id=\"restart\">Restart<\/button><\/footer>\n<\/main>\n<script>\nconst $=id=>document.getElementById(id),board=$('board'),act=$('action'),hint=$('hint'),feedback=$('feedback');\nconst ink='#242424',white='#fffdf4',red='#ff503c',blue='#285ada',sun='#ffce32',green='#a5e1bd',lilac='#c5abff',pi=Math.PI;\nconst clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=(a,b)=>a+Math.random()*(b-a);\nconst rect=(x,y,w,h,f,r=0,s=3)=>'<rect x=\"'+x+'\" y=\"'+y+'\" width=\"'+w+'\" height=\"'+h+'\" rx=\"'+r+'\" fill=\"'+f+'\" stroke=\"'+ink+'\" stroke-width=\"'+s+'\"/>',\ncirc=(x,y,r,f,s=3)=>'<circle cx=\"'+x+'\" cy=\"'+y+'\" r=\"'+r+'\" fill=\"'+f+'\" stroke=\"'+ink+'\" stroke-width=\"'+s+'\"/>',\npath=(d,f='none',s=3,c=ink)=>'<path d=\"'+d+'\" fill=\"'+f+'\" stroke=\"'+c+'\" stroke-width=\"'+s+'\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>',\ntxt=(x,y,t,c='')=>'<text x=\"'+x+'\" y=\"'+y+'\" class=\"'+c+'\">'+t+'<\/text>',\ngroup=(id,body)=>'<g id=\"'+id+'\">'+body+'<\/g>',\nmove=(id,tr)=>$(id).setAttribute('transform',tr),\ntr=(x,y,a=0)=>'translate('+x+' '+y+') rotate('+a+')',\neyes=(x,y,k=1)=>'<g transform=\"translate('+x+' '+y+') scale('+k+')\">'+[-12,12].map(a=>'<ellipse cx=\"'+a+'\" rx=\"12\" ry=\"17\" fill=\"'+white+'\" stroke=\"'+ink+'\" stroke-width=\"2\"/>'+circ(a+3,3,6,ink,0)).join('')+'<\/g>',\nshadow=y=>'<ellipse cx=\"200\" cy=\"'+y+'\" rx=\"109\" ry=\"10\" fill=\"#24242420\"/>',\npivot=(y,h)=>path('M200 '+y+'l-54 '+h+'h108Z',white,4)+circ(200,y+h*.71,8,ink,0),\nstar=(x,y,r)=>'<g transform=\"'+tr(x,y)+' scale('+r/12+')\">'+path('M0 -12Q1 -1 12 0Q1 1 0 12Q-1 1 -12 0Q-1 -1 0 -12',white,0)+'<\/g>';\nlet mode=0,state,scores,round,frame,clock,last,held,dragStart,x0,x,v,theta,omega,loss,centre,dir,phase,target,period,rope,px,py,vx,vy,fallStart,deck,detail;\nconst paint=(s)=>board.innerHTML=s;\nfunction controls(label){\n act.hidden=!label;act.disabled=false;act.textContent=label||'';\n $('left').hidden=$('right').hidden=!!label\n}\nfunction reset(i){\n mode=i;scores=[];deck=i===0?[0,1,2,3,4,5,6]:[0,1,2];\n for(let j=deck.length-1;j>0;j--){let k=Math.floor(Math.random()*(j+1));[deck[j],deck[k]]=[deck[k],deck[j]]}\n document.querySelector('h1').textContent=i===0?'Balancing Act':'Drop It';\n document.body.style.setProperty('--accent',[sun,green,'#abcaff'][i]);setup()\n}\nfunction setup(){\n cancelAnimationFrame(frame);release();round=scores.length;clock=0;last=0;state='ready';dir=Math.random()<.5?-1:1;\n $('round').textContent='Round '+(round+1)+' / 3';board.style.cursor=mode===0?'grab':mode===2?'pointer':'default';\n if(mode===0)balance();if(mode===2)drop();\n board.setAttribute('aria-label',hint.textContent)\n}\nfunction finish(score,msg){\n state='result';release();score=Math.round(clamp(score,0,100)*10)/10;scores.push(score);parent.report(window,score,'action');\n hint.textContent=msg;feedback.innerHTML='<b>'+score.toFixed(1)+'%<\/b> accuracy';\n controls(single?'Next':round===2?'See score':'Next round');board.style.cursor='default'\n}\nfunction summary(){\n state='summary';$('round').textContent='3 / 3 complete';hint.textContent='Average accuracy';\n const avg=(scores.reduce((a,b)=>a+b)/3).toFixed(1)+'%';\n paint(txt(200,64,'YOUR SCORE')+txt(200,129,avg,'big')+scores.map((s,i)=>path('M40 '+(166+i*60)+'h320','none',1)+txt(100,202+i*60,'ROUND 0'+(i+1))+txt(306,202+i*60,s.toFixed(1)+'%')).join('')+eyes(200,363,.9));\n board.setAttribute('aria-label','Average accuracy '+avg);feedback.textContent='Three rounds down.';controls('Play again')\n}\nfunction run(next){\n state=next;last=performance.now();clock=0;frame=requestAnimationFrame(tick)\n}\nfunction tick(now){\n if(document.hidden){last=now;frame=requestAnimationFrame(tick);return}\n const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;clock+=dt;\n if(mode===0)tip();else swing();\n if(!['result','summary','ready'].includes(state))frame=requestAnimationFrame(tick)\n}\n// The balance point is the weighted mean of the visible components.\nfunction balance(){\n const type=dailySpec?.balanceId??deck[round];let art,masses;\n if(type===0){\n const n=2+(single?Math.floor(Math.random()*3):round);\n art=rect(-110,-17,220,17,white,5)+rect(-93,-57,40,40,blue,6)+eyes(-73,-37,.63);\n masses=[[0,2],[-73,1]];\n for(let i=0;i<n;i++){\n let a=68-(i%2)*40,b=-37-Math.floor(i/2)*40;\n art+=rect(a-20,b-20,40,40,red,5)+path('M'+(a-12)+' '+(b-11)+'h19','none',3,'#ffb8a9');masses.push([a,1])\n }\n art+=eyes(68,-37,.65);detail='Each block weighs the same.'\n }else if(type===1){\n art=rect(-115,-47,202,27,'#f8ae72',10)+rect(-118,-51,85,35,blue,9)+[0,1,2,3].map(i=>path('M'+(-102+i*17)+' -46l-6 24','none',3,white)).join('')+rect(38,-100,63,100,red,10)+rect(31,-17,77,17,white,4)+rect(31,-112,77,20,white,4)+eyes(70,-57,1);\n masses=[[-14,2],[-76,1],[69,7]];detail='That metal head is heavy.'\n }else if(type===2){\n art=path('M-111 -47h130v-47h51l30 47h12v29h-223Z',blue)+path('M32 -83h31l20 36H32Z',white)+rect(-105,-105,87,58,'#ff7d63',6)+rect(-78,-105,25,58,sun,0,2)+rect(-115,-31,231,15,white,5)+[-71,71].map(a=>circ(a,-20,20,ink)+circ(a,-20,9,white,1)).join('')+eyes(58,-65,.72);\n masses=[[0,4],[52,1],[-62,6]];detail='The truck is carrying a heavy crate.'\n }else if(type===3){\n // A ceramic pot and a little stone.\n art=path('M-63 -46V-65Q-102 -65 -102 -96V-110a10 10 0 0 1 20 0V-97Q-82 -86 -63 -87V-129a18 18 0 0 1 36 0V-102Q-12 -102 -12 -117a10 10 0 0 1 20 0Q8 -81 -27 -81V-46Z','#25ad76')\n +path('M-45 -135v75M-56 -118v22M-34 -82v21','none',3,'#126343')\n +path('M-90 -52H0L-11 0H-79Z',red)+rect(-94,-62,98,14,'#ff7d63',5)+eyes(-45,-25,1)\n +path('M42 0Q36 -18 56 -31Q70 -39 92 -27Q105 -17 103 0Z',lilac)+path('M55 -18l9 -6','none',4,white);\n masses=[[-45,5],[-48,1],[73,1.5]];detail='The pot is full of soil.'\n }else if(type===4){\n // Equal-density pieces, weighted by area.\n art=rect(-107,-46,78,46,blue,6)+circ(-68,-78,32,red)+eyes(-68,-78,.94)\n +path('M-14 0L47 -108L108 0Z',lilac)+circ(47,-31,13,white)\n +rect(-109,-122,96,12,green,5);\n masses=[[-68,3.59],[-68,3.22],[47,6.59],[-61,1.15]];detail='All the pieces are made of the same wood.'\n }else if(type===5){\n art=rect(-114,-57,228,16,white,6)+rect(-90,-98,24,98,red,6)\n +[24,51,78].map(a=>rect(a,-98,27,98,blue,7)).join('')+eyes(64,-50,1.2);\n masses=[[0,1],[-78,1],[64.5,6]];detail='Each large plate weighs twice the small one.'\n }else{\n art=rect(26,-131,8,104,white,3)+path('M34 -131L72 -118L34 -107Z',red)\n +path('M19 -116V-42H-69Z',blue)+path('M41 -98V-42H94Z',green)\n +path('M-110 -35H109L78 0H-60Z',red)+rect(-22,-34,104,33,'#ff7d63',3)+eyes(30,-18,.84)\n +[-54,-31].map(a=>circ(a,-20,6,white,2)).join('');\n masses=[[6,4],[30,3],[-10,.5],[59,.25]];detail='The mast is solid. The sails are light.'\n }\n if(type!==0){\n  art=rect(-119,-12,238,12,white,4)+'<g transform=\"translate(0 -12)\">'+art+'<\/g>';\n  masses.push([0,1])\n }\n centre=dir*masses.reduce((t,[a,m])=>t+a*m,0)/masses.reduce((t,[a,m])=>t+m,0);\n x=dir*rnd(31,64);hint.textContent='Drag the load until you think it will balance.';feedback.textContent=detail;controls('Release');\n paint(shadow(328)+pivot(242,84)+star(50,78,13)+star(342,116,9)+group('tilt',group('load','<g transform=\"scale('+dir+' 1)\">'+art+'<\/g>'))+group('answer','')+txt(200,372,'←  DRAG  →'));\n place()\n}\nfunction place(){move('load',tr(x,0));move('tilt',tr(200,242))}\nfunction tip(){\n const error=x+centre,amount=Math.abs(error),sign=Math.sign(error),t=Math.min(1,clock/1.16);\n const a=sign*Math.min(49,amount*1.45)*(1-Math.cos(7*t)*Math.exp(-4*t))+Math.sin(14*t)*(1-t)*4;\n move('tilt',tr(200,242,a));\n if(t>=1){\n const rad=a*pi/180;\n $('answer').innerHTML=path('M200 242L'+(200+error*Math.cos(rad))+' '+(242+error*Math.sin(rad)),'none',4,ink)+circ(200,242,6,white)+circ(200+error*Math.cos(rad),242+error*Math.sin(rad),6,red,2);\n board.lastElementChild.textContent='RED DOT = BALANCE POINT';\n finish(100-amount*1.25,amount<1?'Perfectly balanced.':'The balance point was '+Math.round(amount)+' units too far '+(error>0?'right.':'left.'))\n }\n}\nfunction drop(){\n target=200+dir*(round*22+15);phase=dir*pi/2;period=3.5-.38*round;rope=136;\n hint.textContent='Drop the parcel onto the middle of the platform.';feedback.textContent='It keeps moving sideways after release.';controls('Drop');\n paint('<defs><pattern id=\"grid\" width=\"36\" height=\"36\" patternUnits=\"userSpaceOnUse\">'+path('M0 36V0H36','none',1,'#ffffff66')+'<\/pattern><\/defs>'+rect(0,0,400,400,'url(#grid)',0,0)+path('M0 320H400','none',2,'#24242433')+rect(target-59,320,118,28,blue,6)+rect(target-16,320,32,28,white,2)+path('M'+target+' 352l-10 14h20Z',ink)+txt(target,385,'TARGET')+group('trail','')+group('cord','')+group('box',rect(-30,-30,60,60,'#ff9269',6)+rect(-8,-30,16,60,sun,0,2)+eyes(0,0,.86))+rect(0,0,400,22,ink,0,0)+rect(162,4,76,30,sun,6)+circ(200,25,8,white));\n run('swing');swing()\n}\nfunction swing(){\n if(state==='swing'){\n const w=2*pi/period,q=phase+clock*w,a=.79*Math.sin(q),av=.79*w*Math.cos(q);\n px=200+rope*Math.sin(a);py=25+rope*Math.cos(a);\n vx=rope*Math.cos(a)*av;vy=-rope*Math.sin(a)*av;\n $('cord').innerHTML=path('M200 25L'+px+' '+py,'none',4);\n move('box',tr(px,py));return\n }\n const t=Math.min(clock,fallStart),bx=px+vx*t,by=py+vy*t+470*t*t;\n move('box',tr(bx,by));\n $('trail').innerHTML=Array.from({length:Math.floor(t*20)},(_,i)=>{let u=i*.05;return circ(px+vx*u,py+vy*u+470*u*u,2,ink,0)}).join('');\n if(clock>=fallStart){\n const dist=Math.abs(bx-target);\n if(dist>89){\n   const dt=clock-fallStart;\n   move('box',tr(bx+vx*dt,by+(vy+940*t)*dt+470*dt*dt,Math.sign(bx-target)*340*dt));\n   if(dt<.35)return;\n  }\n $('trail').innerHTML+=path('M'+target+' 320V264M'+bx+' 320V264','none',2)+path('M'+target+' 279H'+bx,'none',3);\n finish(100-dist/1.45,dist<2?'Right in the middle.':Math.round(dist)+' units '+(bx>target?'right':'left')+' of centre.')\n }\n}\nfunction action(){\n if(state==='summary')return reset(mode);\n if(single&&state==='result')return;\n if(state==='result')return scores.length===3?summary():setup();\n if(mode===0&&state==='ready'){release();parent.gameSound('click');controls('Balancing…');act.disabled=true;run('tip')}\n\n else if(mode===2&&state==='swing'){\n parent.gameSound('click');$('cord').innerHTML='';fallStart=(-vy+Math.sqrt(vy*vy+1880*(290-py)))/940;state='fall';clock=0;last=performance.now();act.textContent='Falling…';act.disabled=true\n }\n}\nlet pointer=null;\nfunction release(){held=0;pointer=null;$('left').classList.remove('down');$('right').classList.remove('down')}\n\nfunction press(e){\n if(pointer!==null||e.button!==0)return;\n if(mode===2&&state==='swing'){action();return}\n if(mode===0&&state==='ready'){dragStart=e.clientX;x0=x}\n\n else return;\n pointer=e.pointerId;e.currentTarget.setPointerCapture(pointer)\n}\nfor(const el of [board,$('left'),$('right')]){\n el.onpointerdown=press;el.oncontextmenu=e=>e.preventDefault();\n el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>{if(pointer===e.pointerId)release()}\n}\nboard.onpointermove=e=>{\n if(pointer!==e.pointerId)return;\n if(mode===0&&state==='ready'){x=clamp(x0+(e.clientX-dragStart)*400/board.clientWidth,-78,78);place()}\n\n};\nwindow.onblur=release;document.onvisibilitychange=()=>{release();last=performance.now()};\nwindow.onkeydown=e=>{\n if(e.key==='ArrowLeft'||e.key==='ArrowRight'){\n const side=e.key==='ArrowLeft'?-1:1;\n if(mode===0&&state==='ready'){x=clamp(x+side*2,-78,78);place()}\n\n e.preventDefault()\n }\n if(e.code==='Space'&&document.activeElement===document.body){e.preventDefault();if(!e.repeat)action()}\n};\nwindow.onkeyup=e=>{if(e.key.startsWith('Arrow'))release()};\nact.onclick=action; $('restart').onclick=()=>reset(mode);document.querySelector('footer').hidden=single;reset(START_GAME)\n<\/script><\/html>\n";
 const labEyes='<g fill="#fffdf4" stroke="#242424" stroke-width="4"><ellipse cx="-17" rx="17" ry="25"/><ellipse cx="17" rx="17" ry="25"/></g><g fill="#242424"><circle cx="-13" cy="4" r="9"/><circle cx="22" cy="4" r="9"/></g>';
