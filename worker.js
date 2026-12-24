@@ -7,10 +7,10 @@ async function owner(req){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(email.trim().toLowerCase()));
  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')===ownerHash
 }
-const names=['Hue Knew?','Straight Up','Just a Sec','Size Matters','Full of It'];
+const names=['Hue Knew?','Straight Up','Just a Sec','Size Matters','Full of It','Balancing Act'];
 function balanceTable(rows){
  const pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—';
- const body=[0,4,2,1,3].map(id=>{
+ const body=[0,4,2,5,3,1].map(id=>{
   const bins=rows.filter(r=>r.game===id);
   const starts=bins.find(r=>r.bucket===-1)?.n||0;
   const scores=bins.filter(r=>r.bucket>=0);
@@ -36,7 +36,7 @@ function report(rows,balance){
  <article>${rows.length?'Latest day · '+date(rows[0].day)+'<h2>'+rows[0].visits+' visits · '+rows[0].finishes+' finished</h2>':'No visits recorded yet.'}One visit per participating browser per local day. Your signed-in visits are excluded.</article>
  ${balanceTable(balance)}<h2>Daily play</h2><div><table><tr><th>Date</th><th>Visits</th><th>Starts</th><th>Finished</th><th>Finish rate</th><th>Returned</th><th>Return rate</th><th>Copied</th></tr>${rows.map((r,i)=>'<tr><td>'+date(r.day)+'</td>'+[r.visits,r.starts,r.finishes,pct(r.finishes,r.starts),r.returns,pct(r.returns,rows[i+1]?.day===r.day-1?rows[i+1].visits:0),r.copies].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')}</table></div>
  <p>Finish rate uses daily starts. Return rate shows how many of yesterday’s browsers came back today. Copied counts browsers that copied daily results, once per day.</p>
- <h2>Rounds completed</h2><div><table><tr><th>Date</th><th>Hue Knew?</th><th>Full of It (formerly Dead Centre)</th><th>Just a Sec</th><th>Straight Up (formerly Going Places)</th><th>Size Matters</th></tr>${rows.map(r=>'<tr><td>'+date(r.day)+'</td>'+[r.hue,r.centre,r.timer,r.places,r.finishes].map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')}</table></div><p>Last 30 active dates. Counts are estimates. Clearing browser data, using multiple devices or opting out affects them.</p><a href="/">Back to games</a>`
+ <h2>Rounds completed</h2><div><table><tr><th>Date</th><th>Hue Knew?</th><th>Full of It (formerly Dead Centre)</th><th>Just a Sec</th><th>Round 4 · Balancing Act (formerly Straight Up)</th><th>Size Matters</th></tr>${rows.map(r=>'<tr><td>'+date(r.day)+'</td>'+[r.hue,r.centre,r.timer,r.places,r.finishes].map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')}</table></div><p>Last 30 active dates. Counts are estimates. Clearing browser data, using multiple devices or opting out affects them.</p><a href="/">Back to games</a>`
 }
 function date(d){return new Date(d*86400000).toISOString().slice(0,10)}
 export default {async fetch(req,env){
@@ -52,7 +52,7 @@ export default {async fetch(req,env){
  if(req.method!=='POST'||req.headers.get('origin')!==u.origin||req.headers.get('x-game')!=='beta')return new Response(null,{status:403});
  const event=u.searchParams.get('event'),day=Number(u.searchParams.get('day'));
  if(!Number.isInteger(day)||Math.abs(day-Math.floor(Date.now()/86400000))>1)return new Response(null,{status:400});
- const round=/^(opened|scored)([0-4])$/.exec(event);
+ const round=/^(opened|scored)([0-5])$/.exec(event);
  if(round){
   const body=await req.text();
   if(round[1]==='scored'?!/^(?:0|[1-9][0-9]{0,2}|1000)$/.test(body):body!=='')return new Response(null,{status:400});
