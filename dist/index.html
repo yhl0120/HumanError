@@ -281,21 +281,20 @@ function daily(){
  load();session='daily';activeDay=day();seed=activeDay;index=(db.days[activeDay]||[]).length;if(index===5)return results();play()
 }
 function setup(n,values=[]){
- show('setup','One device','<h1>Pass &amp; Play</h1><p>Five games, one turn each. Take turns going first. Check your result before you pass the phone. Highest average wins.</p><label>Players<select id=num>'+Array.from({length:7},(_,i)=>'<option '+(i+2===n?'selected':'')+'>'+(i+2)+'</option>').join('')+'</select></label><div id=names></div><button class=btn id=begin>Start match</button>');
+ show('setup','One device','<h1>Pass &amp; Play</h1><p>Five games, one turn each. Play in the order listed below. Check your result before you pass the phone. Highest average wins.</p><label>Players<select id=num>'+Array.from({length:7},(_,i)=>'<option '+(i+2===n?'selected':'')+'>'+(i+2)+'</option>').join('')+'</select></label><div id=names></div><button class=btn id=begin>Start match</button>');
  function fields(v){$('names').innerHTML=Array.from({length:+$('num').value},(_,i)=>`<input aria-label="Player ${i+1}" maxlength=18 placeholder="Player ${i+1}" value="${esc(v[i]||'')}">`).join('')}
  const names=()=>[...page.querySelectorAll('input')].map(e=>e.value.trim());
  fields(values);$('num').onchange=()=>fields(names());$('begin').onclick=()=>{players=names().map((s,i)=>s||'Player '+(i+1));match()}
 }
 function match(){session='party';seed=Math.floor(Math.random()*1e9);teams=players.map(()=>[]);turn=index=0;handover()}
-function playerIndex(){return (index+turn)%players.length}
 function handover(){
- show('pass','Game '+(index+1)+' / 5',`<div class=pass><small>Pass the phone to</small><h1>${esc(players[playerIndex()])}</h1>${art[gameId()]}<h2 style="font-size:34px">${titles[gameId()]}</h2><p>Everyone else, look away.</p><button class=btn id=ready>I’m ready</button></div>`,leave);
+ show('pass','Game '+(index+1)+' / 5',`<div class=pass><small>Pass the phone to</small><h1>${esc(players[turn])}</h1>${art[gameId()]}<h2 style="font-size:34px">${titles[gameId()]}</h2><p>Everyone else, look away.</p><button class=btn id=ready>I’m ready</button></div>`,leave);
  $('back').textContent='End match';$('ready').onclick=()=>{sound.play('click');play()}
 }
 function leave(){if(confirm('End this match? Scores won’t be saved.'))home()}
 function play(){
  const solo=session==='free',multi=session==='party';recorded=false;
- show('play',solo?(gameId()<2?skills[gameId()]:titles[gameId()]):(multi?players[playerIndex()]+' · ':'Daily · ')+(index+1)+' / 5', '',multi?leave:solo?free:home);
+ show('play',solo?(gameId()<2?skills[gameId()]:titles[gameId()]):(multi?players[turn]+' · ':'Daily · ')+(index+1)+' / 5', '',multi?leave:solo?free:home);
  $('back').textContent=solo?'← Free Play':multi?'End match':'← Home';page.hidden=true;
  frame=document.createElement('iframe');frame.title=titles[gameId()];
  let init=solo?'':`let rseed=${(seed*101+gameId()*503+971)>>>0};Math.random=()=>{rseed=(Math.imul(1664525,rseed)+1013904223)>>>0;return rseed/4294967296};`;
@@ -311,7 +310,7 @@ function report(w,value,button){
  recorded=true;if(gameId()!==1&&gameId()!==4)sound.play('score',score);
  if(session==='party'){
  // Keep the game mounted until the player has seen their own result.
- teams[playerIndex()].push(score);
+ teams[turn].push(score);
  queueMicrotask(()=>{
   if(frame?.contentWindow!==w)return;
   const next=w.document.getElementById(button);
