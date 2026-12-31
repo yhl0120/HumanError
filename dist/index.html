@@ -171,6 +171,13 @@
 .partyReport .medal{flex:none;width:42px;height:46px}.partyReport .prize{display:flex;align-items:flex-start;gap:12px;padding:15px;margin:16px 0;box-shadow:0 3px #242424}
 .partyReport .prize small{display:block;margin:7px 0}.partyReport .prize p{font-size:16px}.partyReport details{margin:24px 0}.partyReport summary{cursor:pointer;font-weight:bold;text-decoration:underline}
 .pass:has(.partyCard){padding:1vh 0}.pass .partyCard{padding:15px}
+header .nyBadge{width:48%;max-width:238px;overflow:visible}
+.nySparks{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:clamp(5px,5vw,42px)}
+.nySparks svg{width:44px;height:44px}
+@media(prefers-reduced-motion:no-preference){
+ .nyBurst{animation:nyPop 3.8s ease-out infinite;transform-origin:0 0}
+ @keyframes nyPop{0%{transform:scale(.06);opacity:0}4%{opacity:1}18%{transform:scale(1)}65%{opacity:1}82%,100%{transform:translateY(5px) scale(1.06);opacity:0}}
+}
 </style>
 <svg width="0" height="0" style="position:absolute"><defs>
 <style>text{fill:#242424;font-family:Arial,sans-serif}.heavy{font-family:'Arial Black',Arial,sans-serif;font-weight:900}.tag{font:bold 15px 'Courier New',monospace;letter-spacing:1px}.cream{fill:#F5F2E9}</style>
@@ -864,15 +871,43 @@ const taglines=[
  ["You’re going with your gut?", "The one that said one more slice?"],
  ["You’ve got this.", "We’ll tell you how much of it."]
 ]
+function newYearBadge(){
+ const ink='#242424',red='#ff503c',blue='#285ada',yellow='#ffcd27'
+ function firework(x,y,size,colour,delay){
+  const rays=Array.from({length:12},(_,i)=>{
+   const r=i%2?25:38
+   return `<g transform="rotate(${i*30})"><path d="M0 -10Q1 -17 3 -${r}" stroke="${i%3?colour:ink}" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="4" cy="-${r+8}" r="2.7" fill="${i%2?colour:ink}"/></g>`
+  }).join('')
+  return `<g transform="translate(${x} ${y}) scale(${size})"><g class="nyBurst" style="animation-delay:${delay}s">${rays}</g></g>`
+ }
+ const two='M0 24C1 -7 52 -9 52 19C52 34 36 39 24 47H52V63H0V50C0 38 34 31 34 21C34 13 19 12 18 24Z'
+ const number=(x,y,a,c,d)=>`<g transform="translate(${x} ${y}) rotate(${a} 26 31)" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"><path transform="translate(0 4)" fill="${ink}" d="${d}"/><path fill="${c}" d="${d}"/></g>`
+ return `<svg class="nyBadge" viewBox="0 0 302 156" role="img" aria-label="Happy New Year 2027">
+ ${firework(47,51,1,blue,-.18)}${firework(169,39,.82,red,-2.22)}${firework(265,65,.75,ink,-1.15)}
+ <g transform="rotate(-5 150 89)">
+ ${number(42,49,-6,red,two)}
+ <ellipse cx="125" cy="84" rx="32" ry="37" fill="${ink}"/><ellipse cx="125" cy="80" rx="30" ry="34" fill="${blue}" stroke="${ink}" stroke-width="3.5"/>
+ <use href="#eyes" transform="translate(112 80) scale(.53)"/>
+ ${number(157,50,4,yellow,two)}
+ ${number(211,50,7,'#a6dfb2','M0 0H54V14L28 63H7L34 16H0Z')}
+ <text x="151" y="143" text-anchor="middle" style="font:900 22px Arial;letter-spacing:1px">HAPPY NEW YEAR!</text>
+ </g></svg>`
+}
+function partySparks(){
+ const colours=['#ffcd27','#ff7964','#aac6ff','#a6dfb2','#d5c2ff']
+ return '<span class="nySparks" aria-hidden="true">'+Array.from({length:2},(_,j)=>`<svg viewBox="-40 -40 80 80"><g class="nyBurst" style="animation-delay:${j?-.5:-1.9}s">${Array.from({length:12},(_,i)=>`<g transform="rotate(${i*30})"><path d="M0 -9L0 -${i%2?18:27}" stroke="${colours[i%5]}" stroke-width="3" stroke-linecap="round"/><circle cy="-${i%2?24:33}" r="1.8" fill="#fffdf4"/></g>`).join('')}</g></svg>`).join('')+'</span>'
+}
+
 function home(){
  load();let d=day(),a=db.days[d]||[];
+ const nyDay=d-Date.UTC(2027,0,1)/86400000, newYear=nyDay===0||nyDay===1;
  const festive=d===Date.UTC(2026,11,25)/86400000;
  const offset=d-Date.UTC(2026,11,25)/86400000
- const [setupText,punchline]=taglines[(offset%taglines.length+taglines.length)%taglines.length]
- show('home','',`${festive?christmasLights():''}<header class="${festive?'festive':''}"><svg viewBox="-5 -78 374 180" aria-label="Human Error"><use href="#logo"/>${festive?santaHat:''}</svg><p>${festive?'Merry<br>Christmas!':'Games for<br>fallible people.'}</p></header>
+ const [setupText,punchline]=newYear?(nyDay===0?['New year. Same margin of error.','Let’s see if you’ve improved.']:['You’ve had a whole day to improve.','No pressure.']):taglines[(offset%taglines.length+taglines.length)%taglines.length]
+ show('home','',`${festive?christmasLights():''}<header class="${festive?'festive':''}"><svg viewBox="-5 -78 374 180" aria-label="Human Error"><use href="#logo"/>${festive?santaHat:''}</svg>${newYear?newYearBadge():festive?'<p>Merry<br>Christmas!</p>':'<p>Games for<br>fallible people.</p>'}</header>
  <p class=intro>${setupText} <strong><em>${punchline}</em></strong></p>
  <div class=box><div class=line><span>${dateText(d)}</span><span>${a.length}/5 complete</span></div><h1>The Daily Error</h1>
- <div class="art cast">${dailyOrder(d).map(id=>art[id]).join('')}</div><div class="wrappedPlay"><button class="btn${a.length?'':' invite'}" id=daily>${a.length===5?'Score · '+avg(a)+'%':a.length?'Continue · '+titles[dailyOrder(d)[a.length]]:'Play'}</button>${festive&&!a.length?tinsel():''}</div>
+ <div class="art cast">${dailyOrder(d).map(id=>art[id]).join('')}</div><div class="wrappedPlay"><button class="btn${a.length?'':' invite'}" id=daily>${a.length===5?'Score · '+avg(a)+'%':a.length?'Continue · '+titles[dailyOrder(d)[a.length]]:'Play'}</button>${newYear&&!a.length?partySparks():festive&&!a.length?tinsel():''}</div>
 </div>
  <div class=choices><button class=mini style="--c:#aac6ff" id=free><div><b>Arcade</b>${badge('free')}</div></button><button class=mini style="--c:#ff7964" id=party><div><b>Pass &amp; Play</b>${badge('party')}</div></button></div>
  <div class="line end"><span>${streak()}-day streak</span><button type=button class=soundBtn aria-label="Sound effects"></button><button id=stats>My stats ↗</button></div>
