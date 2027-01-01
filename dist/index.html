@@ -326,8 +326,8 @@ function show(name,label,body,back=home){
  homeCast?.stop();homeCast=null;clearReward();sound.play('stop');$('back').style.visibility='';view=name;frame=null;$('host').replaceChildren();page.hidden=false;$('nav').hidden=name==='home';$('label').textContent=label;$('back').textContent='← Home';$('back').onclick=back;page.innerHTML=body;window.scrollTo(0,0)
 }
 const legacyLineup=[0,4,2,1,3]; // Preserve saved Daily games without an explicit order.
-const dailyGames=[0,4,2,7,3],lineup=dailyGames,arcade=[...dailyGames,5,1,6];
-const statSlot=[0,5,2,3,6,7,8,9];
+const dailyGames=[0,4,2,7,3],lineup=[...dailyGames,8],arcade=[...dailyGames,5,1,6,8];
+const statSlot=[0,5,2,3,6,7,8,9,10];
 function dailyOrder(d){
  const count=db.days[d]?.length||0;
  const savedOrder=db.orders?.[d];
@@ -402,7 +402,7 @@ function roundReward(w,n,button,id){
  let board=get('#board');
  function showReward(){
   playScore();
-  const score=get('#score,#points,#status b,#feedback b,.steakScore');
+  const score=get('#score,#points,#status b,#feedback b,.roundScore');
   if(!score)return;
   const bounce=(el,values,ms,delay=0)=>{
    if(!motion||!el)return;
@@ -928,7 +928,7 @@ function home(){
  <div class=choices><button class=mini style="--c:#aac6ff" id=free><div><b>Arcade</b>${badge('free')}</div></button><button class=mini style="--c:#ff7964" id=party><div><b>Pass &amp; Play</b>${badge('party')}</div></button></div>
  <div class="line end"><span>${streak()}-day streak</span><button type=button class=soundBtn aria-label="Sound effects"></button><button id=stats>My stats ↗</button></div>
  ${saved?'':'<p class=notice>Storage unavailable. Progress lasts until you close this page.</p>'}
- <details class=instructions><summary>How to play</summary><p>Everyone gets the same five daily challenges for their local date. Your average accuracy is your score. Completed rounds save automatically on this browser. Finish all five before local midnight to add a day to your streak. Miss a day and your next finish starts a new streak. Your best streak stays on record.</p><p>Arcade gives you three rounds at a time. Play as many sets as you like. In Pass &amp; Play, 2–8 people take turns on one device. Neither changes your daily score.</p></details>
+ <details class=instructions><summary>How to play</summary><p>Everyone gets the same five daily challenges for their local date. Your average accuracy is your score. Completed rounds save automatically on this browser. Finish all five before local midnight to add a day to your streak. Miss a day and your next finish starts a new streak. Your best streak stays on record.</p><p>Arcade gives you three rounds at a time. Play as many sets as you like. In Pass &amp; Play, 2–8 people play six games on one device. Neither changes your daily score.</p></details>
  <footer class="siteFoot"><span><img src="/favicon.svg" alt="">© ${new Date().getFullYear()} Human Error</span><button id="about" aria-haspopup="dialog">About</button><button id="privacy" aria-haspopup="dialog">Privacy</button></footer>
  <dialog id="info" aria-labelledby="infoTitle"><form method="dialog"><h2 id="infoTitle"></h2><button aria-label="Close" autofocus>×</button></form><article id="infoCopy"></article></dialog>`);
  function info(title,content){
@@ -971,7 +971,15 @@ art.push(`<svg viewBox="0 0 260 215" aria-hidden="true" stroke="#242424" stroke-
  <path fill="#fff0ca" stroke="none" d="M40 80Q86 56 127 93T224 115Q174 144 126 102T40 80M62 115l30 13-21-4ZM155 70l23 15-20-7Z"/>
  <use href="#eyes" transform="translate(113 96) scale(.85)"/>
  </g></svg>`);
-function steakRound(){
+titles.push('To Scale');colours.push('#ffcf77');skills.push('Relative size');
+art.push(`<svg viewBox="0 0 260 215" aria-hidden="true">
+ <path fill="#242424" fill-rule="evenodd" d="M71 6h5v16h6v10h-3q5 62 20 103h7v8h-4l21 51h-19q-30-60-61 0H24l21-51h-4v-8h7q15-41 20-103h-3V22h6ZM74 79l-13 56h26ZM59 143l-6 16h42l-6-16Z"/>
+ <path fill="#285ada" stroke="#242424" stroke-width="4" d="M152 126q-14-47 32-48q16 1 25 15l28 10-27 9q-6 11 3 24q10 27-4 47l17 11h-79l9-15q-14-21-4-53Z"/>
+ <use href="#eyes" transform="translate(166 104) scale(.47)"/>
+ <path d="M13 196H245" stroke="#242424" stroke-width="6" stroke-linecap="round"/></svg>`);
+
+// Shared frame for High Steaks and To Scale. Each frame owns its round state.
+function comparisonRound(toScale){
 const $=id=>document.getElementById(id),ink='#242424',cream='#fffdf4',blue='#285ada',red='#ef4436',gold='#ffcd27',green='#008866'
 const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),seq=n=>Array.from({length:n},(_,i)=>i)
 const wrap=(x,y,s,k=1,a=0)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${s}</g>`
@@ -981,32 +989,36 @@ const eyes=(x=0,y=0,k=1,look=1)=>wrap(x,y,[-1,1].map(i=>`<ellipse cx="${i*10}" r
 const label=(x,y,t,size=16)=>`<text x="${x}" y="${y}" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="${size}" fill="#242424">${t}</text>`
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
 
-let r=0,scores=[],raf,phase,isWin=false
+const title=toScale?'To Scale':'High Steaks'
+let r=0,scores=[],raf,phase,isWin=false,guess
 function round(){
  cancelAnimationFrame(raf)
  phase='ready';isWin=false
- $('play').innerHTML=`<h1>High Steaks</h1><small>${single?'One attempt':'Round '+(r+1)+' of 3'}</small>
- <p id="prompt"></p><div id="board"><svg id="art" viewBox="0 0 360 360"></svg></div>
+ $('play').innerHTML=`<h1>${title}</h1><small>${single?'One attempt':'Round '+(r+1)+' of 3'}</small>
+ <p id="prompt"></p><div id="board"><svg id="art" viewBox="0 0 360 ${toScale?288:360}"></svg></div>
  <div id="control" aria-live="polite"></div><button class="cta" id="go"></button>`
  window.scrollTo(0,0)
- highSteaks()
+ if(toScale)scaleGame();else highSteaks()
 }
-function finish(error,info,remark){
+function finish(error,info,remark,render){
  phase='result'
  const score=+Math.max(0,100-error).toFixed(1)
  scores.push(score)
+ isWin=score>=99
  promptFor(info)
- $('control').innerHTML=`<div class="score steakScore">${score.toFixed(1)}%</div><div class="remark">${remark(score)}</div>`
+ render?.()
+ const comment=typeof remark==='function'?remark(score):score===100?'Suspiciously good.':isWin?'That decimal is going to haunt you.':score>=95?'Okay, show-off.':remark
+ $('control').innerHTML=`<div class="score roundScore">${score.toFixed(1)}%</div><div class="remark">${comment}</div>`
  action(r===2?'See results →':'Next round →',()=>{if(++r===3)summary();else round()})
  parent.report(window,score,'go')
 }
 function summary(){
  cancelAnimationFrame(raf)
- $('play').innerHTML=`<h1>High Steaks</h1><small>Average accuracy</small>
+ $('play').innerHTML=`<h1>${title}</h1><small>Average accuracy</small>
  <div class="score">${(scores.reduce((a,b)=>a+b,0)/3).toFixed(1)}%</div>
  ${scores.map((n,i)=>`<div class="row">Round ${i+1}<b>${n.toFixed(1)}%</b></div>`).join('')}
  <button class="cta" id="again">Play again ↻</button>`
- $('again').onclick=()=>{r=0;scores=[];round()}
+ $('again').onclick=()=>{r=0;scores=[];if(toScale)comparisonDeck=makeComparisons();round()}
 }
 function stage(html){
  $('art').innerHTML='<defs><linearGradient id="rain" x2="1" y2="1">'+[red,'#ff9728',gold,'#37dd90','#44c6ff','#875aff','#ff508b'].map((c,i)=>`<stop offset="${i/6}" stop-color="${c}"/>`).join('')+(reduce?'':'<animateTransform attributeName="gradientTransform" type="rotate" from="0 .5 .5" to="360 .5 .5" dur="3s" repeatCount="indefinite"/>')+'</linearGradient></defs>'+html
@@ -1238,14 +1250,319 @@ function highSteaks(){
 }
 
 
+// Heights use a 100-unit baseline. Bridge paths run from x=0 to x=300.
+// Values are stored in ticks of 1 m, 0.1 cm and 0.01 km respectively.
+const scalePools=[
+ [
+  // https://www.toureiffel.paris/en/news/history-and-culture/300-330-meters-story-towers-height
+  ['Eiffel Tower',330,'M-.7 0H.7L1 6H2V9H3V13H2Q3 42 9 63H11V66H10L15 81H18V85H17L24 100H15Q13 88 0 88Q-13 88-15 100H-24L-17 85H-18V81H-15L-10 66H-11V63H-9Q-3 42-2 13H-3V9H-2V6H-1ZM0 39L-4 63H4ZM-5 67L-10 81H10L5 67Z'],
+  // https://www.cntower.ca/plan-your-visit/at-the-tower/common-questions
+  ['CN Tower',553,'M-.6 0H.6L1 10H1.5V22H2V36H5L6 39H7V43L3 48L4 94L6 100H-6L-4 94L-3 48L-7 43V39H-6L-5 36H-2V22H-1.5V10H-1ZM-5 40V41H5V40Z'],
+  // https://www.burjkhalifa.ae/en/assets/FACT-SHEET.pdf
+  ['Burj Khalifa',828,'M0 0L.6 9V18H1V23H2V31H3V42H4V54H5V66H7V78H9V87H11V96L15 99V100H-15V98L-11 95V89H-9V81H-7V70H-6V57H-4V46H-3V37H-2V30H-1V17Z'],
+  // https://en.tokyotower.co.jp/plan/towerpedia/
+  ['Tokyo Tower',333,'M-.7 0H.7V10H2V22H4V26H2L5 49H8V55H6Q10 80 25 100H17Q0 71-17 100H-25Q-10 80-6 55H-8V49H-5L-2 26H-4V22H-2V10H-.7ZM0 33L-2 49H2ZM-3 56L-9 79L0 70L9 79L3 56ZM-7 83L0 75L7 83Z'],
+  // https://www.londoneye.com/plan-your-visit/information-and-support/faqs/
+  ['London Eye',135,'wheel']
+ ],
+ [
+  // https://www.antarctica.gov.au/about-antarctica/animals/penguins/king-penguin/ (midpoint of 85–95 cm)
+  ['King penguin',900,'M0 0Q7 0 11 7L27 13Q27 16 11 13Q6 17 12 27C25 53 16 79 9 93L20 98V100H-10L-11 95L-21 99L-15 86C-21 65-17 43-12 28Q-10 24-11 12Q-10 0 0 0ZM-7 30Q-17 45-10 74Q-13 45-7 30Z',true],
+  // Midpoints of typical standing heights from San Diego Zoo and Rockhampton Zoo.
+  ['Lesser flamingo',850,'M15 0Q22 0 23 6Q33 8 26 17L19 10Q9 10 9 15C9 22 20 25 14 35L9 40Q19 44 8 54L4 56L3 97L10 99V100H0L1 58H-2L-14 72L-4 83L-6 86L-18 72L-6 56L-27 49L-17 47Q-10 38 4 39C26 31-11 20 9 3Q11 0 15 0Z',true],
+  ['Meerkat',275,'M-3 0Q9 0 12 7L23 11L19 16L8 19L8 26Q19 32 13 51L9 42Q15 61 8 75L8 94L19 98V100H-13L-17 87Q-33 100-48 97Q-29 93-18 80Q-25 68-14 48L-12 27L-9 19Q-19 18-16 9L-13 8Q-10 0-3 0ZM-5 78L-8 96H0Z',true],
+  // USBC regulation tenpin, 15 inches.
+  ['Bowling pin',381,'M0 0C17 0 7 23 7 32C7 49 26 62 11 100H-11C-26 62-7 49-7 32C-7 23-17 0 0 0ZM-6 27V30H6V27ZM-6 32V35H6V32Z'],
+  ['A4 sheet',297,'M-35.35 0H14L35.35 21V100H-35.35ZM14 4V21H31Z']
+ ],
+ [
+  // https://www.goldengate.org/bridge/history-research/statistics-data/design-construction-stats/
+  ['Golden Gate',274,'gate'],
+  // https://www.transport.nsw.gov.au/system/files/media/documents/2023/sydney-harbour-bridge-conservation-management-plan_0.pdf
+  ['Sydney Harbour',115,'arch'],
+  // https://www.jb-honshi.co.jp/english/corp_index/technology/introduction/introduction_akashi.html
+  ['Akashi Kaikyō',391,'akashi']
+ ]
+]
+// Values below are millimetres. Approximate examples include animals, people
+// and generic objects that vary by model. Named structures include their tips.
+const extraScale=[
+ // Standing heights, based on San Diego Zoo Wildlife Alliance animal profiles.
+ ['Giraffe',5000,'M14 0H16L17 5H22L24 0H26V6L33 7L27 11L39 17L36 21L20 17L15 46L17 64L14 70L15 97L18 100H11L7 70H4L2 97L5 100H-1L-3 72L-18 70L-24 78L-22 98L-19 100H-26L-30 77L-26 68L-31 60L-34 80L-38 84L-36 75L-34 57Q-32 46-11 46L1 40L13 11L8 6L14 7Z',true,'animal'],
+ ['Red kangaroo',1800,'M15 0L22 10L30 1L27 13L38 19L34 24L24 23L19 35L31 44L30 55L26 47L13 43L6 56Q13 71-7 86L2 95L23 98V100H-8L-19 89Q-36 99-64 98Q-33 93-25 76Q-27 58-9 48L12 21Z',true,'animal'],
+ ['Ostrich',2400,'M22 0Q29 0 31 5L40 9L29 10Q23 9 23 15L22 48Q29 63 9 69L5 83L13 98L21 100H10L0 84L3 69H-5L-13 84L-10 98L-3 100H-14L-18 84L-12 69Q-28 66-31 55L-42 57L-36 50L-41 49Q-18 30 15 44L17 12Q11 2 22 0Z',true,'animal'],
+ ['Gorilla',1700,'M0 0Q15 0 13 10L17 18L29 21Q43 29 38 50L41 67L33 72L26 62L23 43L18 58L25 72L20 93L28 98L24 100H7L6 79L0 68L-8 79L-7 96L-10 100H-27L-21 92L-27 72L-17 57L-22 41L-28 51L-28 68L-38 73L-42 63L-40 44Q-42 20-15 17L-12 7Q-9 0 0 0Z',true,'animal'],
+ // Representative sizes. NPS black bears, San Diego Zoo elephant, eagle and capybara, Cornell snowy owl.
+ ['Black bear',1830,'M-12 5Q-22 0-23 8Q-23 13-17 15L-16 23Q-32 30-29 47L-26 60Q-27 68-20 78L-21 96L-17 100H-4L-1 78L5 97L12 100H24L22 95L17 91L23 73L20 56L25 46L29 57Q37 60 37 52L32 33L18 23L12 16L20 13L23 7L11 6Q5 0-2 0L-9 2Z',true,'animal'],
+ ['Elephant',3100,'M-59 27Q-50 0-15 0Q8 0 24 8Q48-5 60 17L65 70Q80 82 82 54Q93 83 72 85Q54 84 52 51Q44 48 37 55L34 92L39 100H17L14 69L-16 67L-18 100H-40L-41 80L-48 62Q-57 53-55 38L-63 68L-67 72L-65 59ZM15 14Q4 30 25 48Q12 30 15 14ZM42 43Q51 62 67 56Q50 57 42 43Z',true,'animal'],
+ ['Bald eagle',840,'M-2 0Q10 0 13 5Q27 5 24 16L19 12L10 14L14 27Q27 51 7 74L5 92L18 97L19 100H-10L-12 84L-34 98L-26 70Q-28 39-16 25L-13 10Q-11 0-2 0ZM-8 32Q5 56-20 76Q0 52-8 32Z',true,'animal'],
+ ['Capybara',600,'M-74 46Q-73 0-27 0L29 4L35 1L41 12L50 6L70 16L78 35L72 44L43 50L31 72L34 94L44 100H16L12 74L-28 75L-39 92L-30 100H-58L-57 77Q-74 69-74 46ZM52 20A3 3 0 1 1 51.9 20Z',true,'animal'],
+ ['Snowy owl',610,'M0 0Q32 0 27 30Q38 55 22 89L14 87L10 96L21 100H-20L-12 95L-14 88L-25 94Q-35 58-25 32Q-34 0 0 0ZM-13 16A5 5 0 1 1-13.1 16ZM13 16A5 5 0 1 1 12.9 16ZM-4 26H4L0 35Z',true,'animal'],
+ ['Rubber duck',85,'M-17 0Q-38 0-40 21L-60 27L-42 37L-32 39Q-57 74-28 97L22 100Q58 94 54 43Q37 57 3 48Q23 0-17 0ZM-25 16A4 4 0 1 1-25.1 16ZM-9 65Q12 86 36 59Q15 77-9 65Z',true,'item'],
+ ['Alarm clock',130,'M-29 0Q-48 1-49 22L-39 19L-32 26A44 44 0 0 0-30 86L-37 100H-27L-20 92Q0 100 20 92L27 100H37L30 86A44 44 0 0 0 32 26L39 19L49 22Q46 0 29 0L13 7L23 16Q0 4-23 16L-13 7ZM0 18A35 35 0 1 0 .1 18ZM-3 25H3V51L23 61L20 67L-3 55Z',true,'item'],
+ ['Toothbrush',190,'M-5 0H7V5H0V7H7V12H0V14H7V19H-2L3 48L5 90Q5 100 0 100Q-5 100-5 90L-3 50L-6 16Z',true,'item'],
+ ['Backpack',460,'M-12 9Q-12 0 0 0Q12 0 12 9Q34 10 35 40L40 75L37 96Q0 104-37 96L-40 75L-35 40Q-34 10-12 9ZM-7 9H7Q0-1-7 9ZM-25 60H25V64H-25ZM15 64H19V73H15Z',true,'item'],
+ ['Fire hydrant',800,'M-6 0H6V7Q21 9 23 23H28V28H22V38H31V33H37V57H31V53H22V88H28V95H33V100H-33V95H-28V88H-22V53H-31V57H-37V33H-31V38H-22V28H-28V23H-23Q-21 9-6 7ZM0 36A13 13 0 1 0 .1 36ZM0 40A9 9 0 1 0 .1 40Z',true,'item'],
+ ['Washing machine',850,'M-35 0H35V97H31V100H22V97H-22V100H-31V97H-35ZM0 27A26 26 0 1 0 .1 27ZM0 32A21 21 0 1 0 .1 32ZM-29 6H-9V13H-29ZM22 5A5 5 0 1 0 22.1 5Z',true,'item'],
+ ['Skateboard',810,'M0 0Q12 0 12 12V88Q12 100 0 100Q-12 100-12 88V12Q-12 0 0 0ZM-9 15H9V19H-9ZM-9 81H9V85H-9Z',true,'item'],
+ ['Mailbox',1200,'M-16 0H7Q18 0 18 12V22H4V100H-4V22H-22V8Q-22 0-16 0ZM-17 6H-3V9H-17Z',true,'item'],
+ ['Ladder',2500,'M-12 0H-9V100H-12ZM9 0H12V100H9Z'+many(8,i=>'M-9 '+(5+i*12)+'H9v2H-9Z'),true,'item'],
+ ['Streetlight',6000,'M-12 100L-10 12Q-10 0 2 0H18L24 5H8L10 3H2Q-7 3-7 12L-5 100Z',true,'item'],
+ ['Human',1700,'M0 0A6 6 0 1 1-.1 0M-4 11H4V14L14 18L17 38L16 52L12 51L9 28L8 49L11 59L8 96L14 99V100H3L0 58L-3 100H-14V98L-8 96L-11 58L-8 48L-9 28L-13 52L-17 51L-15 22Q-15 17-4 14Z',true,'person'],
+ // Everyday examples and regulation sizes
+ ['Tennis ball',67,'M0 0A50 50 0 1 1-.1 0ZM-34 18Q0 50-34 82Q9 50-34 18ZM34 18Q0 50 34 82Q-9 50 34 18Z',true,'item'],
+ ['Coffee mug',100,'M-54 0H28V13Q73 10 66 45Q65 76 26 78L20 96L15 100H-41L-49 93ZM28 26V66Q54 62 54 43Q54 25 28 26Z',true,'item'],
+ ['Soda can',122,'M-27 0H27V3L25 4L28 10V90L24 97L25 100H-25L-24 97L-28 90V10L-25 4L-27 3ZM-22 7H22V9H-22Z',true,'item'],
+ ['Smartphone',150,'M-18 0H18Q24 0 24 6V94Q24 100 18 100H-18Q-24 100-24 94V6Q-24 0-18 0ZM-7 4H7V7H-7Z',true,'item'],
+ ['Wine bottle',300,'M-5 0H5V6H4V29C4 40 13 36 13 52V98L11 100H-11L-13 98V52C-13 36-4 40-4 29V6H-5Z',true,'item'],
+ ['Table lamp',450,'M-19 0H19L34 40H3V86Q4 93 20 94V100H-20V94Q-4 93-3 86V40H-34ZM21 40H23V56H25V61H19V56H21Z',true,'item'],
+ ['Traffic cone',750,'M-4 0H4L26 92H35V100H-35V92H-26ZM-9 28H9L12 40H-12ZM-16 58H16L19 70H-19Z',true,'item'],
+ ['Dining chair',900,'M-28 0H-22L-20 4H23V42H-19L-18 51H32V58H28L31 100H25L20 58H-14L-20 100H-26L-22 58ZM-16 10H18V35H-16Z',true,'item'],
+ ['Acoustic guitar',1030,'M-5 0H5V12H3V49C18 44 20 62 15 67C12 72 25 72 22 87Q20 100 0 100Q-20 100-22 87C-25 72-12 72-15 67C-20 62-18 44-3 49V12H-5ZM0 57A7 7 0 1 0 .1 57Z',true,'item'],
+ ['Fridge',1800,'M-17 0H17Q20 0 20 4V98H17V100H11V98H-11V100H-17V98H-20V4Q-20 0-17 0ZM-19 30H19V32H-19ZM-16 15H-13V26H-16ZM-16 36H-13V54H-16Z',true,'item'],
+ ['Door',2030,'M-21 0H21V100H-21ZM14 48A2 2 0 1 0 14.1 48ZM-17 5V42H17V5ZM-15 7H15V40H-15ZM-17 56V95H17V56ZM-15 58H15V93H-15Z',true,'item'],
+ ['Floor lamp',1550,'M-10 0H10L17 22H1.6V94L13 98V100H-13V98L-1.6 94V22H-17Z',true,'item'],
+ ['Box truck',3350,'M-37 0H37V80H33V98Q28 102 20 99V92H-20V99Q-28 102-33 98V80H-37ZM-28 39H28L31 63H-31ZM-30 75H-18V81H-30ZM18 75H30V81H18ZM-13 72H13V75H-13ZM-13 78H13V81H-13Z',true,'vehicle'],
+ ['Double-decker',4400,'M-22 0H22Q29 0 29 8V93H25V100H17V93H-17V100H-25V93H-29V8Q-29 0-22 0ZM-24 7H24V33H-24ZM-24 48H24V73H-24ZM-22 82H-13V86H-22ZM22 82H13V86H22Z',true,'vehicle'],
+ ['Small car',1450,'M-35 0H35L50 36H61V44H53L60 55V94L57 100H42L39 90H-39L-42 100H-57L-60 94V55L-53 44H-61V36H-50ZM-30 7L-42 37H42L30 7ZM-52 53L-27 58L-24 66H-52ZM52 53L27 58L24 66H52ZM-22 72H22L19 82H-19Z',true,'vehicle'],
+ // Guinness World Records, Bigfoot 5. NASA, ISS end-to-end span and launch stack heights.
+ ['Monster truck',4700,'M-17 0H17L25 18H32V40H-32V18H-25ZM-14 4L-19 17H19L14 4ZM-39 37H-12V100H-39ZM12 37H39V100H12ZM-12 63H12V71H-12Z',false,'vehicle'],
+ ['ISS',109000,'station',false,'space'],
+ ['Saturn V',111000,'M0 0L.6 7L2 12L3 19L5 24V88L7 98H5L6 100H-6L-5 98H-7L-5 88V24L-3 19L-2 12L-.6 7ZM-4 52H4V54H-4ZM-4 78H4V80H-4Z',false,'space'],
+ ['Space shuttle',56140,'M0 0Q7 5 7 17V31L12 24L16 38V96L18 100H-18L-16 96V38L-12 24L-7 31V17Q-7 5 0 0ZM0 37L3 51V72L11 86H-11L-3 72V51Z',false,'space'],
+ // Architectural heights rounded to metres; Liberty includes its pedestal.
+ ['Statue of Liberty',93000,'M-13 0L-9 4L-10 9H-8L-10 14L-6 26L-2 22L-7 18L-2 19L0 13L2 19L8 17L4 23L5 28L12 25L14 35L9 38L12 56H15V60H12L14 82H19V91H24V100H-24V91H-19V82H-14L-12 60H-15V56H-11L-7 35L-14 14L-17 9H-14L-16 5Z',false,'landmark'],
+ ['Elizabeth Tower',96300,'M0 0L2 11L6 19L5 21L9 29H7V34H9V50H7V95H9V100H-9V95H-7V50H-9V34H-7V29H-9L-5 21L-6 19L-2 11ZM0 35A6 6 0 1 0 .1 35ZM-1 36H1V41L5 43L4 44L-1 42Z',false,'landmark'],
+ ['Empire State',443000,'M-.45 0H.45L1 13H2V18H4V23H6V29H8V69H10V78H12V87H15V93H18V100H-18V93H-15V87H-12V78H-10V69H-8V29H-6V23H-4V18H-2V13H-1Z',false,'landmark'],
+ ['Space Needle',184000,'M0 0L1 11L11 13L20 16L13 19L9 23H6Q-2 60 13 100H7L0 65L-7 100H-13Q2 60-6 23H-9L-13 19L-20 16L-11 13L-1 11ZM-4 24L0 43L4 24Z',false,'landmark'],
+ ['Sky Tower',328000,'M0 0L1 19H2V28H4V31H2V38L9 40L6 45L3 47L4 92L9 100H-9L-4 92L-3 47L-6 45L-9 40L-2 38V31H-4V28H-2V19H-1Z',false,'landmark'],
+ ['Tokyo Skytree',634000,'M0 0L1 14H2V25L4 28L3 31V37L6 40L3 45L8 100H-8L-3 45L-6 40L-3 37V31L-4 28L-2 25V14H-1ZM0 55L-4 98H4Z',false,'landmark'],
+ ['The Shard',310000,'M4 0L8 100H-12L0 6L-4 71Z',false,'landmark'],
+ ['Washington Mon.',169000,'M0 0L3 7L5 100H-5L-3 7Z',false,'landmark']
+]
+const scaleItems=scalePools.flatMap((pool,j)=>pool.map(([name,n,d,approx],i)=>
+ [name,n*[1000,1,10000][j],d,approx,['landmark',i<3?'animal':'item','bridge'][j]])).concat(extraScale)
+const byName=name=>scaleItems.find(a=>a[0]===name)
+let comparisonDeck
+function makeComparisons(){
+ const pick=items=>items[rand(0,items.length-1)]
+ const pair=(a,b)=>[byName(a),byName(b)]
+ const blocked=new Set(comparisonDeck?.flat()||[])
+ function randomPair(low,high){
+  const options=scaleItems.filter(a=>!blocked.has(a)&&a[1]>=low&&a[1]<high)
+  const pairs=[]
+  for(const a of options)for(const b of options){
+   if(a===b||a[1]===b[1])continue
+   if((a[4]==='bridge')!==(b[4]==='bridge'))continue
+   const ratio=b[1]/a[1]
+   if(ratio<.2||ratio>6)continue
+   if(low<1000000&&a[4]===b[4]&&Math.random()<.78)continue
+   pairs.push([a,b])
+  }
+  if(!pairs.length)return randomPair(0,6500)
+  return pick(pairs)
+ }
+ const specials=[['Human','ISS'],['Giraffe','Saturn V'],['Box truck','Space shuttle'],['Double-decker','Statue of Liberty'],['Human','Elizabeth Tower'],['Ostrich','ISS'],['Giraffe','Space Needle']]
+ const first=randomPair(0,6500)
+ first.forEach(x=>blocked.add(x))
+ const second=randomPair(0,6500)
+ second.forEach(x=>blocked.add(x))
+ const last=pick(specials.filter(([a,b])=>!blocked.has(byName(a))&&!blocked.has(byName(b))))
+ const bridges=scaleItems.filter(a=>a[4]==='bridge'&&!blocked.has(a))
+ const finale=last&&Math.random()<.4?pair(...last):bridges.length>1&&Math.random()<.17?randomPair(1000000,Infinity):randomPair(50000,1000000)
+ return [first,second,finale]
+}
+
+function scaleArt(kind,color){
+ if(kind==='station'){
+  const rect=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}"/>`
+  return rect(-1.3,0,2.6,100)+many(4,i=>wrap(0,[1,14,75,88][i],
+   many(2,j=>wrap(j?3:-31,0,rect(0,0,28,4.8)+rect(0,5.6,28,4.8)))+rect(-4,4,8,2)))+
+   rect(-17,48,34,4)+rect(-9,46,18,8)+rect(-5,40,10,20)+
+   many(2,i=>wrap(0,28+i*34,rect(-12,0,24,2)+rect(-12,0,5,9)+rect(7,0,5,9)))
+ }
+
+ const stroke=(d,w)=>path(d,'none',w,color)
+ if(kind==='wheel')return stroke('M-18 98L0 48L26 98',4)+wrap(0,48,
+  many(32,i=>wrap(0,0,stroke('M0 0V-45',.48)+dot(0,-46,2,color,0),1,i*11.25))+
+  '<circle r="45" stroke="'+color+'" stroke-width="2.1" fill="none"/>'+dot(0,0,4,color,0))
+ if(kind==='arch')return stroke('M0 0H300',6)+stroke('M49 0Q150 -120 251 0M49 0Q150 -99 251 0',4)+
+  many(19,i=>stroke('M'+(60+i*10)+' 0V'+(-58*(1-((i-9)/10)**2)),1.8))+
+  many(2,i=>wrap(38+224*i,0,path('M-8 16L-6 -26H6L8 16Z',color,0)))
+ if(kind==='gate'||kind==='akashi'){
+  const a=kind==='gate'?79:73,h=kind==='gate'?49:39
+  return stroke('M0 0H300',5)+stroke(`M1 0L${a} -${h}Q150 ${h-15} ${300-a} -${h}L299 0`,2.6)+
+   many(39,i=>{const x=(i+1)*7.5,z=Math.min(x,300-x),f=(x-a)/(300-2*a)
+    return stroke('M'+x+' 0V'+(z<a?-z*h/a:-h+(4*h-30)*f*(1-f)),1.3)})+
+   many(2,i=>wrap(i?300-a:a,0,path(`M-4 13V-${h+4}H4V13Z`,color,0)+stroke('M-6 12H6',4)))
+ }
+ return '<path fill-rule="evenodd" fill="'+color+'" d="'+kind+'"/>'
+}
+function scaleGame(){
+ const [ref,target]=comparisonDeck[single?partyPair:r],horizontal=ref[4]==='bridge'
+ const fmt=n=>n>=1e6?+(n/1e6).toFixed(3)+' km':n>=1000?+(n/1000).toFixed(n>=10000?1:2)+' m':+(n/10).toFixed(1)+' cm'
+ const board=$('board'),svg=$('art')
+ // Scale both subjects with one camera. Wide silhouettes need room in their own column.
+ function capacity(item,second){
+  if(horizontal)return 308
+  svg.innerHTML='<g>'+scaleArt(item[2],ink)+'</g>'
+  const box=svg.firstElementChild.getBBox()
+  const radius=Math.max(-box.x,box.x+box.width)
+  return Math.min(185,100*(second?71:77)/radius)
+ }
+ const fixedLimit=capacity(ref,false),movingLimit=capacity(target,true)
+ const fixedScale=fixedLimit/ref[1]
+ let camera=fixedScale
+ function fit(n){
+  camera=Math.min(fixedScale,movingLimit/n)
+ }
+ const min=Math.max(1,Math.floor(ref[1]/12))
+ const max=ref[1]*(target[1]>ref[1]*10?100:10)
+ board.classList.add('scaleBoard')
+ const axis=horizontal?'length':target[0]==='ISS'?'span':'height'
+ promptFor(horizontal?'Match the total length of the second bridge.':[ref,target].some(a=>a[0]==='ISS')?'Compare the space station’s span to the '+(target[0]==='ISS'?ref:target)[0].toLowerCase()+'’s height.':'Resize the blue silhouette to match its height relative to the black one.')
+ const textAt=(x,y,s,color=ink,fs=15)=>`<text x="${x}" y="${y}" text-anchor="middle" fill="${color}" font-family="Arial" font-size="${fs}" font-weight="bold">${s}</text>`
+ const rule=(x,y,x2,y2)=>path(`M${x} ${y}L${x2} ${y2}`,'none',1.6)
+ const ticks=n=>n*camera
+ const lock=wrap(-29,-5,path('M-4 0V-3A4 4 0 0 1 4 -3V0','none',2)+path('M-6 0H6V9H-6Z',ink,0))
+ function tag(x,y,locked){
+  return wrap(x,y,locked?lock+textAt(9,3,'FIXED',ink,12):textAt(0,3,phase==='result'?'ACTUAL':'YOU',blue,12))
+ }
+ function transform(n,second){
+  const x=horizontal?22:second?260:87,y=horizontal?(second?259:111):222
+  return `translate(${x} ${y+(horizontal?0:-ticks(n))}) scale(${ticks(n)/(horizontal?300:100)})`
+ }
+ function figure(item,n,second){
+  const x=second?260:87,y=second?259:111,color=second?blue:ink
+  const hidden=phase!=='result'
+  const value=hidden?'':(item[3]?'≈ ':'')+fmt(n)
+  const zoom=!second&&!horizontal?'<g id="detail" opacity="0">'+wrap(87,109,
+   dot(0,0,51,cream,1.5)+wrap(0,-33,scaleArt(item[2],ink),.66)+
+   textAt(0,66,'MAGNIFIED',ink,10)+path('M0 71V82M-4 78L0 82L4 78','none',1.7)+
+   '<circle cy="106" r="12" fill="none" stroke="#242424" stroke-width="1.3" stroke-dasharray="3 2"/>')+'</g>':''
+
+  return zoom+`<g id="${second?'actualShape':'fixedShape'}" transform="${transform(n,second)}">${scaleArt(item[2],second&&isWin?'url(#rain)':color)}</g>`+
+   (horizontal?textAt(94,y-76,item[0],color,16)+textAt(275,y-76,value,color,18):
+    textAt(x,hidden?256:247,item[0],color,item[0].length>14?14:15)+textAt(x,270,value,color,19))
+ }
+ function mark(n,colour){
+  const x=horizontal?22+ticks(n):333,y=horizontal?259:222-ticks(n)
+  const d=horizontal?`M${x} 218V278`:`M186 ${y}H344`
+  return `<path d="${d}" stroke="${colour||blue}" stroke-width="1.7" stroke-dasharray="4 4"/>`+
+   (colour?'':wrap(x,y,dot(0,0,14,gold,2)+wrap(0,0,path('M-4 -3L0 -7L4 -3M-4 3L0 7L4 3','none',2.5),1,horizontal?90:0)))
+ }
+ function reveal(){
+  const score=scores.at(-1),colour=score>=90?'#00865a':score>=70?'#e88300':'#e03948'
+  const overlay=`<g id="guessShape" opacity="0.52" transform="${transform(guess,true)}">${scaleArt(target[2],colour)}</g>`
+  stage(base()+figure(ref,ref[1],false)+figure(target,target[1],true)+overlay+'<g id="guessGuide">'+mark(guess,colour)+'</g>')
+  const actual=$('actualShape'),fixed=$('fixedShape'),ghost=$('guessShape')
+  const guide=svg.querySelector('#guessGuide')
+  $('prompt').innerHTML=`<span><i style="display:inline-block;width:13px;height:13px;background:${colour};border:1px solid;border-radius:3px"></i> Your guess <b>${fmt(guess)}</b></span><span>${deltaText()}</span>`
+  function deltaText(){
+   const delta=guess-target[1]
+   return delta?fmt(Math.abs(delta))+(delta>0?' over':' under'):'Exactly right!'
+  }
+  animate(880,t=>{
+   const ease=t*t*(3-2*t)
+   const current=guess+(target[1]-guess)*ease
+   fit(Math.max(guess,current))
+   fixed.setAttribute('transform',transform(ref[1],false))
+   actual.setAttribute('transform',transform(current,true))
+   ghost.setAttribute('transform',transform(guess,true))
+   guide.innerHTML=mark(guess,colour)
+   updateDetail()
+  })
+  board.style.touchAction='auto'
+ }
+ const grid='<defs><pattern id="paper" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18V0H18" stroke="#242424" opacity=".13" fill="none"/></pattern></defs><rect width="360" height="288" fill="url(#paper)"/>'
+ const base=()=>grid+(horizontal?rule(0,144,360,144)+tag(181,18,true)+tag(181,162,false):rule(14,222,346,222)+tag(87,19,true)+tag(260,19,false))
+ function updateDetail(){
+  if(!horizontal)$('detail').setAttribute('opacity',Math.max(0,Math.min(1,(19-ticks(ref[1]))/8)))
+ }
+ function paint(n){
+  fit(n)
+  if(!$('actualShape'))stage(base()+figure(ref,ref[1],false)+figure(target,n,true)+'<g id="handle"></g>')
+  $('fixedShape').setAttribute('transform',transform(ref[1],false))
+  $('actualShape').setAttribute('transform',transform(n,true))
+  $('handle').innerHTML=mark(n)
+  updateDetail()
+ }
+ // Equal slider distances multiply the guess by equal factors, even for extreme pairs.
+ const initial=Math.round(Math.min(ref[1],movingLimit/fixedScale)*rand(50,78)/100)
+ const span=Math.log(max/min),steps=100000
+ phase='answer'
+ $('control').innerHTML=`<div class="dial"><button id="less" aria-label="Decrease">−</button><b id="value">Adjust size</b><button id="more" aria-label="Increase">+</button></div><input type="range" min="0" max="${steps}" id="range">`
+ const slider=$('range')
+ slider.setAttribute('aria-label',target[0]+' '+axis)
+ function setGuess(n){
+  guess=Math.max(min,Math.min(max,Math.round(n)))
+  slider.value=Math.round(steps*Math.log(guess/min)/span)
+  slider.setAttribute('aria-valuetext',guess===min?'Smallest':guess===max?'Largest':'Adjusting '+target[0])
+  paint(guess)
+ }
+ slider.oninput=()=>setGuess(min*Math.exp(span*slider.value/steps))
+ setGuess(initial)
+ function nudge(dir){
+  setGuess(guess+dir*Math.max(1,Math.round(guess*.005)))
+ }
+ $('less').onclick=()=>nudge(-1)
+ $('more').onclick=()=>nudge(1)
+ $('range').onkeydown=e=>{
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
+   e.preventDefault();nudge(['ArrowLeft','ArrowDown'].includes(e.key)?-1:1)
+  }
+ }
+ // Continue dragging beyond the frame, or grab again to extend the zoom.
+ let offset=0
+ function travel(n){
+  const pixels=n*fixedScale
+  return pixels<=movingLimit?pixels:movingLimit+65*Math.log(pixels/movingLimit)
+ }
+ function drag(pos){
+  const distance=pos+offset
+  const pixels=distance<=movingLimit?distance:movingLimit*Math.exp((distance-movingLimit)/65)
+  setGuess(pixels/fixedScale)
+ }
+ function pointer(e){
+  return new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+ }
+ board.onpointerdown=e=>{
+  if(phase!=='answer'||!e.isPrimary||e.button)return
+  const p=pointer(e)
+  if(horizontal?p.y<145:p.x<180)return
+  const pos=horizontal?p.x-22:222-p.y
+  offset=travel(guess)-(Math.abs(pos-ticks(guess))<20||e.target.closest('g')?pos:ticks(guess))
+  board.setPointerCapture(e.pointerId);drag(pos)
+ }
+ board.onpointermove=e=>{
+  if(phase!=='answer'||!board.hasPointerCapture(e.pointerId))return
+  const p=pointer(e)
+  drag(horizontal?p.x-22:222-p.y)
+ }
+ action('Lock it in',()=>{
+  const delta=guess-target[1],error=100*Math.abs(delta)/target[1]
+  const joke=delta>0?'You’ve been very generous.':'You’ve sold it short.'
+  finish(error,'',joke,reveal)
+ })
+}
+// The host gives every player the same match seed, including the starting size.
+const partyPair=toScale&&single?rand(0,2):0
+if(toScale)comparisonDeck=makeComparisons()
 round()
 }
-files.push(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+for(const toScale of [false,true])files.push(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 *{box-sizing:border-box}body{margin:0;background:#f5f2e9;color:#242424;font:16px Arial,sans-serif}main{width:92%;padding:18px 0 12px}button,input{font:inherit;font-weight:bold;color:inherit;touch-action:manipulation;cursor:pointer}button{border:0;background:none;padding:0}button:focus-visible{outline:3px dashed #285ada;outline-offset:3px}button:disabled{cursor:default}
 .row,.cta{display:flex;align-items:center;justify-content:space-between;gap:8px}small{font:700 12px 'Courier New',monospace;letter-spacing:.05em;text-transform:uppercase}small{display:block}h1,.score{font:bold italic clamp(38px,10vw,58px)/1 Arial;letter-spacing:-.075em;margin:0;-webkit-text-stroke:.022em;text-wrap:balance}h2{font-size:28px}p{margin:8px 0 16px;line-height:1.3;letter-spacing:-.02em}
 #board{position:relative;border:2px solid #242424;border-radius:21px;box-shadow:0 4px #242424;overflow:hidden;background:var(--bg)}
 #play{max-width:460px;margin:auto;text-align:center}#play h1{font-size:clamp(32px,8.5vw,46px)}#prompt{min-height:2.5em;font-size:17px;margin:10px auto;display:grid;place-items:center;text-wrap:balance}#board{width:min(100%,52svh);margin:0 auto 14px}svg{display:block;width:100%}#control{min-height:75px;display:grid;align-content:center;gap:7px}.cta{padding:15px 20px;margin-top:10px;background:#242424;color:#fffdf4;border-radius:40px;width:100%;font-size:18px}.score{font-size:46px;letter-spacing:-.045em}.remark{font-weight:bold;font-size:17px;margin:5px 0}.row{border-bottom:1px solid #24242466;padding:13px 0}.row b{font-size:22px}@media(max-height:710px){main{padding-top:7px}#board{width:min(100%,45svh)}#prompt{margin:5px auto;font-size:15px}#play h1{font-size:31px}.score{font-size:35px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#board.scaleBoard{background:#fff4db;touch-action:none;user-select:none}
+.scaleBoard+#control #range{accent-color:#285ada}
+.scaleBoard+#control #value{min-width:126px;font:700 15px Arial}
+.scaleBoard+#control .dial button{background:#ffcd27;box-shadow:0 2px #242424}
+.dial{display:flex;align-items:center;justify-content:center;gap:10px}
+.dial button{width:42px;height:38px;border-radius:22px;border:2px solid;font-size:22px}
+#range{width:100%;height:27px;margin:0;cursor:pointer}
 #board.steakBoard{touch-action:none;user-select:none;max-width:48svh}
 .grip{display:grid;place-items:center;position:absolute;transform:translate(-50%,-50%);width:46px;height:46px;touch-action:none;cursor:grab}
 .grip:before{content:'';width:26px;height:26px;background:radial-gradient(circle,#242424 0 4px,#ffcd27 4.5px);border:2.5px solid;border-radius:50%;box-shadow:0 3px #242424}
@@ -1257,7 +1574,7 @@ files.push(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="vie
 #play small{text-align:center}.steakTools small{font-size:12px}
 @media(max-height:620px){#board.steakBoard{width:min(100%,42svh)}.cta{margin-top:4px;padding:12px}#control{gap:0}}
 </style><main id="play" style="--bg:#9ed7c6"></main>
-<script>(${steakRound.toString()})()<\/script></html>`)
+<script>(${comparisonRound.toString()})(${toScale})<\/script></html>`)
 function free(){
  
  show('free','Unlimited games','<h1>Arcade</h1><p>Three rounds per game. Unlimited plays.</p><div class=list>'+arcade.map((i,pos)=>`<button class=mini style="--c:${colours[i]}">${art[i]}<div><b>${titles[i]}</b><small>0${pos+1} / ${skills[i]}</small></div></button>`).join('')+'</div>');
@@ -1280,20 +1597,20 @@ function daily(){
  load();session='daily';activeDay=day();seed=activeDay;index=(db.days[activeDay]||[]).length;if(index===5)return results();play()
 }
 function setup(n,values=[]){
- show('setup','One device','<h1>Pass &amp; Play</h1><p>Five games, one turn each. Play in the order listed below. Check your result before you pass the phone. Highest average wins.</p><label>Players<select id=num>'+Array.from({length:7},(_,i)=>'<option '+(i+2===n?'selected':'')+'>'+(i+2)+'</option>').join('')+'</select></label><div id=names></div><button class=btn id=begin>Start match</button>');
+ show('setup','One device','<h1>Pass &amp; Play</h1><p>Six games, one turn each. To Scale is the final round. Check your result before you pass the phone. Highest average wins.</p><label>Players<select id=num>'+Array.from({length:7},(_,i)=>'<option '+(i+2===n?'selected':'')+'>'+(i+2)+'</option>').join('')+'</select></label><div id=names></div><button class=btn id=begin>Start match</button>');
  function fields(v){$('names').innerHTML=Array.from({length:+$('num').value},(_,i)=>`<input aria-label="Player ${i+1}" maxlength=18 placeholder="Player ${i+1}" value="${esc(v[i]||'')}">`).join('')}
  const names=()=>[...page.querySelectorAll('input')].map(e=>e.value.trim());
  fields(values);$('num').onchange=()=>fields(names());$('begin').onclick=()=>{players=names().map((s,i)=>s||'Player '+(i+1));match()}
 }
 function match(){usage.track('pass-play-start');session='party';seed=Math.floor(Math.random()*1e9);teams=players.map(()=>[]);turn=index=0;handover()}
 function handover(){
- show('pass','Game '+(index+1)+' / 5',`<div class=pass><small>Pass the phone to</small><h1>${esc(players[turn])}</h1>${art[gameId()]}<h2 style="font-size:34px">${titles[gameId()]}</h2>${passCopy()}<p>Everyone else, look away.</p><button class=btn id=ready>I’m ready</button></div>`,leave);
+ show('pass','Game '+(index+1)+' / '+lineup.length,`<div class=pass><small>Pass the phone to</small><h1>${esc(players[turn])}</h1>${art[gameId()]}<h2 style="font-size:34px">${titles[gameId()]}</h2>${passCopy()}<p>Everyone else, look away.</p><button class=btn id=ready>I’m ready</button></div>`,leave);
  $('back').textContent='End match';$('ready').onclick=()=>{sound.play('click');play()}
 }
 function leave(){if(confirm('End this match? Scores won’t be saved.'))home()}
 function play(){
  const solo=session==='free',multi=session==='party';recorded=false;
- show('play',solo?(gameId()<2?skills[gameId()]:titles[gameId()]):(multi?players[turn]+' · ':'Daily · ')+(index+1)+' / 5', '',multi?leave:solo?free:home);
+ show('play',solo?(gameId()<2?skills[gameId()]:titles[gameId()]):(multi?players[turn]+' · ':'Daily · ')+(index+1)+' / '+(multi?lineup.length:dailyGames.length), '',multi?leave:solo?free:home);
  $('back').textContent=solo?'← Arcade':multi?'End match':'← Home';page.hidden=true;
  frame=document.createElement('iframe');frame.title=titles[gameId()];
  let init=solo?'':`let rseed=${(seed*101+gameId()*503+971)>>>0};Math.random=()=>{rseed=(Math.imul(1664525,rseed)+1013904223)>>>0;return rseed/4294967296};`;
@@ -1351,7 +1668,7 @@ function standings(){
  if(final)ranks.sort((a,b)=>b.scores[index-1]-a.scores[index-1]);
  const high=Math.max(...teams.map(v=>v[index-1]));
  const winners=ranks.filter(r=>r.scores[index-1]===high).map(r=>esc(r.name));
- show('standings','Game '+index+' / 5',`<h1>${final?'Round results':'Leaderboard'}</h1>
+ show('standings','Game '+index+' / '+lineup.length,`<h1>${final?'Round results':'Leaderboard'}</h1>
  <div class="score match" style="background:${colours[id]}"><small>${titles[id]} · ${winners.length>1?'Round tied':'Round winner'}</small><h2>${high.toFixed(1)}%</h2><strong>${winners.join(' &amp; ')}</strong></div>
  <div class="standing line ${final?'last':''}"><span>Player</span><span>Round</span>${final?'':'<span>Overall</span>'}</div>
  ${ranks.map(r=>`<div class="standing row ${final?'last':''}"><span>${final?'':(ranks.findIndex(x=>x.score===r.score)+1)+'. '}${esc(r.name)}</span><span>${r.scores[index-1].toFixed(1)}%</span>${final?'':'<strong>'+r.score+'%</strong>'}</div>`).join('')}
@@ -1367,7 +1684,7 @@ function breakdown(ranks){
  }).join('')}</tbody></table></div>`
 }
 const partyMedal='<svg class="medal" viewBox="0 0 56 60" stroke="#242424" stroke-width="2.6" stroke-linejoin="round"><path fill="#285ada" d="M15 29L6 57l12-4 5 5 6-24 6 24 6-6 11 5-11-29Z"/><circle cx="28" cy="23" r="21" fill="#ffcd27"/><g transform="rotate(-12 28 23)" fill="#fffdf4" stroke="none"><ellipse cx="20" cy="23" rx="7" ry="11"/><ellipse cx="36" cy="23" rx="7" ry="11"/><g fill="#242424"><ellipse cx="23" cy="23" rx="3.6" ry="6"/><ellipse cx="38" cy="23" rx="3.6" ry="6"/></g></g></svg>'
-const partyAwards=['The Human Error Award','Peak Delusion','Painfully Close','One-Hit Wonder','Consistently Average','The Comeback Kid','Beginner’s Luck','Suspiciously Accurate','Carried by Colour','Time Is a Construct','Glass Half Empty','Mis-Steak','Size Apparently Matters','Personal Highlight','Joint Custody']
+const partyAwards=['The Human Error Award','Peak Delusion','Painfully Close','One-Hit Wonder','Consistently Average','The Comeback Kid','Beginner’s Luck','Suspiciously Accurate','Carried by Colour','Time Is a Construct','Glass Half Empty','Mis-Steak','Size Apparently Matters','Personal Highlight','Joint Custody','Out of Proportion']
 function partyLine(options,offset=0){
  return options[(seed+offset)%options.length]
 }
@@ -1402,7 +1719,7 @@ function compareTurn(){
  delta>0?['Try to look humble.','You can breathe again.']:['You get points for trying. Those are them.','You’ll want a rematch.']
  const heading=!delta?'It’s a tie.':(delta>0?'Up ':'Down ')+Math.abs(delta).toFixed(1)+(Math.abs(delta)===.1?' pt.':' pts.')
  const id=gameId()
- show('duel','Game '+(index+1)+' / 5','<div class="partyReport"><small>'+titles[id]+' · Head-to-head</small><h1>'+heading+'</h1>'+
+ show('duel','Game '+(index+1)+' / '+lineup.length,'<div class="partyReport"><small>'+titles[id]+' · Head-to-head</small><h1>'+heading+'</h1>'+
  '<div class="partyCard" style="background:'+colours[id]+'"><b>'+esc(players[turn])+' scored</b><div class="partyBig">'+score.toFixed(1)+'%'+art[id]+'</div><p>'+partyLine(pair,index+turn)+'</p></div>'+
  '<div class="row"><span>'+esc(players[turn-1])+' · Previous turn</span><b>'+prior.toFixed(1)+'%</b></div><button class=btn id=advance>'+(turn+1<players.length?'Pass the phone':'See round results')+'</button></div>',leave)
  $('back').textContent='End match';$('advance').onclick=finishTurn
@@ -1417,26 +1734,26 @@ function partyPrizes(ranks){
  const perfect=r=>r.scores.filter(s=>s===100).length
  const ace=best(perfect)
  if(perfect(ace)&&ranks.filter(r=>perfect(r)===perfect(ace)).length===1)add(7,ace,perfect(ace)===1?'A perfect round. We have questions.':perfect(ace)+' perfect rounds. Hands where we can see them.')
- const rise=r=>r.scores[4]-r.scores[0]
+ const rise=r=>r.scores.at(-1)-r.scores[0]
  const comeback=best(rise),slide=best(r=>-rise(r))
- if(rise(comeback)>=25)add(5,comeback,'From '+comeback.scores[0]+'% to '+comeback.scores[4]+'%. Left it late, didn’t you?')
+ if(rise(comeback)>=25)add(5,comeback,'From '+comeback.scores[0]+'% to '+comeback.scores.at(-1)+'%. Left it late, didn’t you?')
  if(rise(slide)<=-25&&slide.scores[0]>=90)add(6,slide,'Started on '+slide.scores[0]+'%. Should’ve gone home then.')
  const star=best(r=>max(r)-r.score)
  if(max(star)>=95&&max(star)-star.score>20)add(3,star,max(star)+'% in '+titles[lineup[star.scores.indexOf(max(star))]]+' — We won’t discuss the rest.')
  const colour=best(r=>r.scores[0]-r.score)
  if(colour.scores[0]>=90&&colour.scores[0]-colour.score>=10)add(8,colour,colour.scores[0]+'% in Hue Knew? Colour did the heavy lifting.')
  const steady=best(r=>min(r)-max(r))
- if(max(steady)-min(steady)<=6&&steady.score>=55&&steady.score<85)add(4,steady,'Five rounds between '+min(steady)+'% and '+max(steady)+'%. Set your watch by it.')
+ if(max(steady)-min(steady)<=6&&steady.score>=55&&steady.score<85)add(4,steady,'Six rounds between '+min(steady)+'% and '+max(steady)+'%. Set your watch by it.')
  const miss=best(r=>-min(r))
  if(min(miss)<30)add(1,miss,min(miss)+'% in '+titles[lineup[miss.scores.indexOf(min(miss))]]+' — A very creative interpretation.')
- const jokes=['','The glass was mostly wishful thinking.','Were you counting in dog years?','One dinner. One sample.','Memory sold separately.']
- for(let j=1;j<5;j++){
+ const jokes=['','The glass was mostly wishful thinking.','Were you counting in dog years?','One dinner. One sample.','Memory sold separately.','Size is apparently a matter of opinion.']
+ for(let j=1;j<lineup.length;j++){
   const r=best(p=>-p.scores[j])
-  if(r.scores[j]<60&&r.scores[j]===min(r))add([0,10,9,11,12][j],r,r.scores[j]+'% in '+titles[lineup[j]]+'. '+jokes[j])
+  if(r.scores[j]<60&&r.scores[j]===min(r))add([0,10,9,11,12,15][j],r,r.scores[j]+'% in '+titles[lineup[j]]+'. '+jokes[j])
  }
  if(+bottom.score<+ranks.at(-2).score)add(0,bottom,+bottom.score>=90?bottom.score+'% and still last. Find less talented friends.':'For outstanding contributions to the name of this website.')
  // Prefer awards that describe a specific pattern. Give each player at most one.
- const priority=[2,3,5,6,8,7,4,9,10,11,12,1,0]
+ const priority=[2,3,5,6,8,7,4,9,10,11,12,15,1,0]
  if(min(miss)<7)priority.unshift(1)
  choices.sort((a,b)=>priority.indexOf(a.id)-priority.indexOf(b.id))
  const selected=[]
@@ -1459,7 +1776,7 @@ function partyFinal(ranks){
  const name=esc(first.name),tie=winners.length>1,gap=+(first.score-ranks[1].score).toFixed(1)
  const headline=tie?winners.map(r=>esc(r.name)).join(' &amp; ')+' tie.':name+' wins.'
  const line=tie?'The crown is now a timeshare.':partyLine(['We apologise to everyone who has to hear about this.','Nobody likes a show-off, '+name+'.',name+' has earned temporary bragging rights.','Well done, '+name+'. Try to stay humble.','Friendships under review.',name+' is officially the least human here.','Congratulations, '+name+'. This changes absolutely nothing.',name+' takes the crown. And probably a screenshot.'])
- const group=tie?'Joint custody of the bragging rights.':+bottom.score>90?'What an incredibly annoying group of people.':+first.score<60?'Have you considered a different activity?':first.score-bottom.score<=2?'Equally talented. Or equally concerning.':gap>=20?'You’ve accidentally invited a professional.':gap<=1?'Five games. Just '+gap+' points between the top two.':ranks.length===8?'Seven witnesses. Nobody can deny it now.':'Five games. No appeals.'
+ const group=tie?'Joint custody of the bragging rights.':+bottom.score>90?'What an incredibly annoying group of people.':+first.score<60?'Have you considered a different activity?':first.score-bottom.score<=2?'Equally talented. Or equally concerning.':gap>=20?'You’ve accidentally invited a professional.':gap<=1?'Six games. Just '+gap+' points between the top two.':ranks.length===8?'Seven witnesses. Nobody can deny it now.':'Six games. No appeals.'
  const rest=['First among the disappointed.','A podium finish. We’ll leave it there.','Fourth. The podium’s doorstep.','Top five sounds better.','Sixth. A very exclusive club.','A memorable finish. Almost.','Just happy to be included.']
  const rows=ranks.map((r,i)=>{
   const place=ranks.findIndex(x=>x.score===r.score)+1
@@ -1471,7 +1788,7 @@ function partyFinal(ranks){
   return '<div class="row"><i>'+place+'</i><div><b>'+esc(r.name)+'</b><p>'+joke+'</p></div><strong>'+r.score+'%</strong></div>'
  }).join('')
  const icon=lineup[first.scores.indexOf(Math.max(...first.scores))]
- return '<h1>'+headline+'</h1><div class=partyCard><div class=partyBig>'+first.score+'%'+art[icon]+'</div><p>'+line+'</p></div><h2>Leaderboard</h2><p>'+group+'</p><div style="margin:16px 0 30px">'+rows+'</div><small>'+ranks.length+' players · 5 games</small><h2>Unnecessary Awards</h2>'+partyPrizes(ranks)
+ return '<h1>'+headline+'</h1><div class=partyCard><div class=partyBig>'+first.score+'%'+art[icon]+'</div><p>'+line+'</p></div><h2>Leaderboard</h2><p>'+group+'</p><div style="margin:16px 0 30px">'+rows+'</div><small>'+ranks.length+' players · '+lineup.length+' games</small><h2>Unnecessary Awards</h2>'+partyPrizes(ranks)
 }
 function results(){
  if(session!=='party')return reports(activeDay);
@@ -1527,8 +1844,8 @@ function reports(selectedDay){
  const mean=d=>+avg(historyDays[d]),scores=days.map(mean),best=Math.max(...scores);
  const pct=n=>n.toFixed(1)+'%',date=d=>new Date(d*86400000);
  const fmt=(d,opts={day:'numeric',month:'short',year:'numeric'})=>date(d).toLocaleDateString('en-GB',{...opts,timeZone:'UTC'});
- const colours=['#ffcd27','#ff7964','#abcaff','#d5c2ff','#a6dfb2','#ff7964','#abcaff','#ff7964'];
- const skills=['Colour','Alignment','Timing','Memory','Volume','Balance','Precision','Precision'];
+ const colours=['#ffcd27','#ff7964','#abcaff','#d5c2ff','#a6dfb2','#ff7964','#abcaff','#ff7964','#ffcf77'];
+ const skills=['Colour','Alignment','Timing','Memory','Volume','Balance','Precision','Precision','Relative size'];
  const firstDay=Date.UTC(2026,11,25)/86400000;
  const monthOf=d=>date(d).getUTCFullYear()*12+date(d).getUTCMonth();
  let month=monthOf(selectedDay??today),main;
